@@ -1,0 +1,131 @@
+# Default mode is active from boot: the garden is full-screen until SEL opens controls.
+wait 300
+expect ui_mode 1
+expect overlay 0
+expect view 0
+expect menu_led 0
+shot default_garden.png
+
+# SELECT opens the menu at the edge requested by the direction.
+turn SELECT 1 100
+expect overlay 1
+expect view 0
+expect menu_led 1
+turn SELECT -1 100
+expect overlay 0
+expect menu_led 0
+turn SELECT -1 100
+expect overlay 1
+expect view 6
+expect menu_led 1
+turn SELECT 1 100
+expect overlay 0
+expect menu_led 0
+
+# A SELECT-opened menu closes from its edge, and the selected page button closes it.
+turn SELECT 1 100
+expect overlay 1
+expect view 0
+tap HOME
+expect overlay 0
+expect menu_led 0
+
+# The four art-screen knobs adjust the four garden layer levels.
+spin K1 5
+expect par0 65
+spin K2 5
+expect par1 70
+spin K3 5
+expect par2 50
+spin K4 5
+expect par3 45
+expect touched 3
+expect touching 1
+wait 100
+shot default_garden_levels.png
+
+tap SEL
+expect overlay 1
+expect view 0
+expect menu_led 1
+tap SEL
+expect overlay 0
+expect menu_led 0
+tap SEL
+expect overlay 1
+expect view 0
+expect menu_led 1
+shot default_overlay.png
+tap HOME
+expect overlay 0
+expect menu_led 0
+tap SEL
+expect overlay 1
+expect view 0
+turn SELECT -1 100
+expect overlay 0
+tap SEL
+expect overlay 1
+expect view 0
+turn SELECT 1 100
+expect overlay 1
+expect view 1
+tap SEL
+expect overlay 0
+tap SEL
+expect overlay 1
+expect view 1
+turn SELECT -1 100
+expect overlay 1
+expect view 0
+turn SELECT -1 100
+expect overlay 0
+tap SEL
+expect overlay 1
+expect view 0
+turn SELECT 1 100
+expect overlay 1
+expect view 1
+spin K1 5
+expect par0 70
+tap SEL
+expect overlay 0
+expect menu_led 0
+
+# GLO + SEL switches modes. GLO's normal page action is suppressed by the combo.
+press GLO
+tap SEL
+release GLO
+expect ui_mode 0
+expect overlay 0
+expect view 1
+expect menu_led 1
+tap SEL
+expect overlay 0
+expect menu_led 1
+tap ENV
+expect view 1
+tap SEL
+expect overlay 0
+
+# Classic mode keeps the existing controls-over-art behavior.
+press GLO
+tap SEL
+release GLO
+expect ui_mode 1
+expect overlay 0
+expect view 1
+expect menu_led 0
+tap SEL
+expect overlay 1
+expect menu_led 1
+turn SELECT 1 100
+expect view 2
+tap ENV
+expect view 1
+expect overlay 1
+tap SEL
+expect overlay 0
+tap GLO
+expect view 6
+expect overlay 1

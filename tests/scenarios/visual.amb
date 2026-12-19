@@ -1,0 +1,82 @@
+# The pixel garden fills the panel behind the header and parameter controls.
+wait 300
+press GLO
+tap SEL
+release GLO
+expect ui_mode 0
+expect garden 1
+expect playing 1
+expect view 0
+expect dirty 0
+shot garden_fullscreen.png
+
+# SEL no longer changes the screen or the saved project.
+tap SEL
+expect view 0
+expect dirty 0
+shot garden_sel_unassigned.png
+
+# SELECT still switches parameter pages while the garden remains on screen.
+turn SELECT 1 100
+expect view 1
+expect garden 1
+shot garden_controls_over_ground.png
+turn SELECT -1 100
+expect view 0
+expect garden 1
+
+# The parameter pages show their garden-specific indicators.
+tap ENV
+expect view 1
+wait 100
+shot garden_pad_icons.png
+tap ARP
+expect view 2
+wait 100
+shot garden_bells_density.png
+turn K3 -100 100
+wait 100
+shot garden_bells_tone_round.png
+turn K3 100 100
+wait 100
+shot garden_bells_tone_clang.png
+turn K3 -50 100
+tap LFO
+expect view 3
+wait 100
+shot garden_bass_icons.png
+tap SEQ
+expect view 4
+wait 100
+shot garden_pulse_icons.png
+turn K4 -100 100
+wait 100
+shot garden_pulse_hats_dark.png
+turn K4 100 100
+wait 100
+shot garden_pulse_hats_bright.png
+turn K4 -50 100
+tap GLO
+expect view 6
+wait 100
+shot garden_setup_icons.png
+turn K4 -1 100
+wait 100
+shot garden_lights_off.png
+turn K4 1 100
+tap HOME
+expect view 0
+
+# The background cycles independently through the sky palettes.
+wait 75000
+shot garden_day.png
+wait 60000
+shot garden_sunset.png
+
+tap SAVE
+expect dirty 0
+expect store_writes 1
+reboot
+expect garden 1
+expect playing 1
+expect dirty 0
