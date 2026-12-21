@@ -1,0 +1,43 @@
+# Legacy format-5 names are safely shortened, without losing other saved settings.
+wait 300
+storelongname
+reboot
+wait 300
+expect par0 33
+expect piece_name_char11 32
+expect piece_name_char12 0
+listen
+where
+said Piece Twelve Plus
+
+# Empty editor positions behave as spaces, and cursor wraps at twelve.
+tap SEL
+tap EDIT
+turn SELECT 4 100
+tap SEL
+tap SEL
+turn SELECT 1 100
+tap SEL
+turn SELECT -1 100
+tap SEL
+expect more 9
+turn SELECT -1 100
+expect name_cursor 11
+turn K1 1 80
+turn SELECT 1 100
+expect name_cursor 0
+tap SEL
+expect piece_name_char6 32
+expect piece_name_char10 32
+expect piece_name_char11 65
+expect piece_name_char12 0
+tap SAVE
+reboot
+wait 300
+expect piece_name_char6 32
+expect piece_name_char10 32
+expect piece_name_char11 65
+expect piece_name_char12 0
+listen
+where
+said Piece Garden     A

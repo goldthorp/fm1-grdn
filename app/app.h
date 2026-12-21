@@ -7,7 +7,8 @@
 #include "plat.h"
 #include "amb.h"
 
-#define APP_NAME "AMB-1"
+#define APP_NAME "GRDN-1"
+#define APP_SPLASH
 #define APP_BLOCK 256u                   /* frames per audio block: 5.8 ms at 44.1 kHz */
 #ifdef APP_VERSION                       /* a release build passes its own (tools/build.py --release) */
 #define EN_VERSION APP_VERSION
@@ -20,9 +21,10 @@
 enum { OBJ_PROJ, OBJ_PANEL, OBJ_NOBJ };
 #define APP_STORE_MAP {0xFC000u, 0xDC000u}
 #define PROJ_MAGIC 0x314F4E45u           /* "ENO1" */
-#define PROJ_FORMAT 4u                   /* 4: the bass's and the pulse's own settings (3 is carried over;
+#define PROJ_FORMAT 5u                   /* 5: macro assignments and piece names (4 and 3 are carried over;
                                           * older formats give the recipes) */
 #define NPIECES EN_NPIECES
+#define PIECE_NAME_MAX 12
 
 typedef struct {
     int16_t par[P_NPARAMS];
@@ -37,6 +39,8 @@ typedef struct {
     uint8_t piece;                       /* which piece */
     uint8_t rsv0[2];
     slot_t slot[NPIECES];                /* every piece as it was left (Tune and MIDI out are global) */
+    uint8_t macro[4];                    /* art-screen knob parameters */
+    char piece_name[NPIECES][16];        /* uppercase custom names */
     uint8_t rsv[16];                     /* room to grow */
 } project_t;
 
@@ -49,12 +53,15 @@ void project_apply(void);                /* every value to the engine (boot, loa
 const char *piece_name(int i);
 void project_piece(int i);               /* the playing piece kept, piece i taken up as it was left */
 void project_piece_reset(void);          /* the playing piece back to its recipe */
+void project_piece_reset_slot(int i);    /* one piece's settings and name back to its recipe */
+void project_piece_name_reset(int i);    /* one piece's name back to its recipe */
 
 void ui_init(void);
 void ui_frame(void);
 void ui_input_only(void);
 int ui_dirty(void);
 void ui_say(const char *a, const char *b);
+void app_splash(void);
 
 /* the contract: the platform calls these */
 void app_init(void);                     /* boot: the engine, then the saved project (or the defaults) */

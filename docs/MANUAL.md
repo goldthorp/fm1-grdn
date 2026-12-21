@@ -59,7 +59,7 @@ Build the firmware package from this checkout:
 Install Python 3 with `pip3 install mido python-rtmidi`, then run:
 
 ```
-python3 base/tools/fm1_install.py app/build/amb.fwsc
+python3 base/tools/fm1_install.py app/build/grdn-1.fwsc
 ```
 
 </details>
@@ -116,6 +116,24 @@ The drawing at the top shows every control. Here they are in more detail.
 
 To find out what a button does, hold it for a second (any button but PLAY or SELECT), and a card explains it.
 A key, a knob or another button puts the card away, and letting go does nothing else.
+
+In Default mode, press EDIT while the controls menu is open to enter **MORE**. SELECT scrolls
+the vertical list and SEL selects:
+
+- **Guide** lists the parameter guides for every page. Hold EDIT on a page to open that page's
+  guide directly.
+- **Sleep Timer** uses K1 for hours and K2 for minutes. SEL starts it; when it expires, the
+  garden enters Rest.
+- **Lights Out** blacks out the screen and switches off all panel lights without stopping the
+  sound. SEL wakes it and restores the Setup lights setting. Any other control keeps the screen
+  black and shows "PRESS SEL TO WAKE SCREEN". The LCD backlight stays on: switching it off can
+  latch it off until the device is power-cycled.
+- **Macros** reassigns K1–4 on the garden screen. A parameter can only be assigned to one
+  macro. Press SAVE to store the assignments across power cycles.
+- **Pieces** lists all eight pieces. A selected piece can be renamed or RESET to its original
+  recipe and name. In the name editor, SELECT moves the cursor; K1 changes the character by 1,
+  K2 by 3, K3 by 10 and K4 by 20. Names use up to 12 capitals, digits and spaces; longer
+  names saved by earlier versions are shortened to 12 characters when loaded.
 
 ![SAVE's card over the Pad page: SAVES ALL EIGHT PIECES. KEEP HOLDING: THE PIECE BACK TO ITS RECIPE](img/screen-help.png "SAVE's card")
 

@@ -8,7 +8,7 @@ presentation; it does not replace the sound design.
 
 - **Try it in your browser**: build the emulator locally with `./build.sh --web`, then serve
   `app/build/emu/` (for example, `python3 -m http.server 8765 --directory app/build/emu`)
-- **Install it**: build `app/build/amb.fwsc` and use the command-line installer described in
+- **Install it**: build `app/build/grdn-1.fwsc` and use the command-line installer described in
   [BUILDING.md](BUILDING.md)
 - **Read the manual**: [docs/MANUAL.md](docs/MANUAL.md)
 
@@ -20,7 +20,7 @@ where the command-line installer can reach it.
 | | |
 |---|---|
 | Keys | The scale: each key adds its note or takes it out |
-| PLAY · REC · EDIT | Grow / rest · freeze · the next chord |
+| PLAY · REC · EDIT | Grow / rest · freeze · the next chord; on the menu, EDIT opens MORE |
 | HOME · ENV · ARP · LFO · SEQ · FX · GLO | Open the pages in Classic mode; in Default mode, open the controls menu |
 | SELECT | In Default mode, open Garden or Setup from the art screen and move through menu pages; in Classic mode, move through pages |
 | SEL | In Default mode, open or close the controls menu; with GLO held, switch between Default and Classic |
@@ -29,6 +29,9 @@ where the command-line installer can reach it.
 | SAVE | Saves; held, puts the piece back to its recipe |
 
 Hold any button for a second and a card says what it does.
+
+The **MORE** menu adds page guides, a sleep timer, Lights Out mode, art-screen knob macros and
+piece renaming/reset. Hold EDIT on a page to open that page's guide directly.
 
 GRDN-1 preserves AMB-1's [FM-1 Screen Reader](https://charlesvestal.github.io/fm1-reader/) support,
 including the page and its knobs, a knob's value as it turns, the piece, the chord as it moves, and
@@ -43,8 +46,8 @@ GRDN-1 is an app on [fm1-base](https://github.com/charlesvestal/fm1-base), with 
 
 ```
 sh tests/run_tests.sh                                  # the instrument, the app in a simulator, the web builds
-./build.sh                                             # app/build/amb.fwsc
-python3 base/tools/fm1_install.py app/build/amb.fwsc   # install it over USB
+./build.sh                                             # app/build/grdn-1.fwsc
+python3 base/tools/fm1_install.py app/build/grdn-1.fwsc # install it over USB
 ```
 
 `app/build/host/amb_host SCRIPT OUTDIR` runs the whole app on a computer from a script

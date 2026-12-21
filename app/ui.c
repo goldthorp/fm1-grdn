@@ -43,6 +43,34 @@ static const char *const KNOB_LABEL[NVIEWS][4] = {
     {"Root", "Tune", "MIDI out", "Lights"},
 };
 
+enum {
+    MORE_NONE, MORE_LIST, MORE_GUIDE_LIST, MORE_GUIDE_DETAIL, MORE_SLEEP, MORE_MACRO_LIST,
+    MORE_MACRO_PARAM, MORE_PIECES, MORE_PIECE_ACTION, MORE_PIECE_NAME
+};
+static const char *const MORE_LABEL[5] = {"Guide", "Sleep Timer", "Lights Out", "Macros", "Pieces"};
+static const char *const GUIDE_TEXT[NVIEWS][10] = {
+    {"Tempo 30-120. Hold HOME + SELECT", "to change tempo.",
+     "Evolve: how restless the garden.", "Motion: tide and wandering.",
+     "Drift: chord time 20 s-5 min.", "EDIT moves the chord now.", 0},
+    {"Level: pad volume.", "Swell: voice breath length.",
+     "Bright: filter and Rhodes brightness.", "With Voices, it moves oo to eh.",
+     "Colour: Rhodes or Voices.", 0},
+    {"Level: bells volume.", "Density: notes in each loop.",
+     "Tone: round to metallic clang.", "Octave: up to two either way.",
+     "OCT- / OCT+ do the same.", 0},
+    {"Level: bass volume.", "Octave: down, home or up.",
+     "Glide: quick step to over a second.", "Fifth: how often it leans on the fifth.", 0},
+    {"Level: pulse volume.", "Hits: number of beats.",
+     "Swing: straight to heavy lilt.", "Hats: dark/long to bright/crisp.", 0},
+    {"Echo: short tape echo.", "Echo time: 160 ms to about 5.6 s.",
+     "Reverb: plate amount.", "Size: the plate's room.", 0},
+    {"Root: the scale's tonic.", "Tune: cents from concert pitch.",
+     "MIDI out: output on or off.", "Lights: keys and button glow.", 0},
+};
+static const uint8_t GUIDE_N[NVIEWS] = {6, 5, 5, 4, 4, 4, 4};
+static const char NAME_CHARS[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ";
+#define GUIDE_LINE_MAX 38
+
 #define K_BG RGB(8, 20, 28)
 #define K_LINE RGB(68, 96, 91)
 #define K_DIM RGB(205, 210, 189)
@@ -71,6 +99,11 @@ static struct {
     int8_t touched;                    /* the knob turned last (0..3), shown bright for a moment */
     uint32_t touch_until;
     uint32_t frame;
+    uint8_t more, more_sel, guide_view, guide_scroll;
+    uint8_t macro_sel, param_sel, piece_sel, piece_action, name_cursor;
+    uint8_t sleep_h, sleep_m, sleep_active, screen_off, screen_off_notice;
+    uint32_t sleep_until;
+    char name_edit[16];
 } ui;
 
 static void say(const char *a, const char *b);
@@ -142,6 +175,61 @@ static void itoa_u(uint32_t v, char *b)
 
 static void mark_dirty(void) { ui.dirty = 1; }
 int ui_dirty(void) { return ui.dirty != 0; }
+
+static int art_knob(int i)
+{
+    return i >= 0 && i < 4 && proj.macro[i] < P_NPARAMS ? proj.macro[i] : ART_KNOB[i];
+}
+
+static void piece_title(const char *s, char *b)
+{
+    int word = 1;
+    while (*s) {
+        char c = *s++;
+        if (c == ' ') {
+            *b++ = ' ';
+            word = 1;
+        } else if (c >= 'A' && c <= 'Z') {
+            *b++ = (char)(word ? c : c + ('a' - 'A'));
+            word = 0;
+        } else {
+            *b++ = c;
+            word = 0;
+        }
+    }
+    *b = 0;
+}
+
+static int name_char_index(char c)
+{
+    int i;
+    for (i = 0; NAME_CHARS[i]; i++)
+        if (NAME_CHARS[i] == c)
+            return i;
+    return 0;
+}
+
+static int macro_param_available(int p, int current)
+{
+    int i;
+    if (p < 0 || p >= P_NPARAMS)
+        return 0;
+    for (i = 0; i < 4; i++)
+        if (i != current && proj.macro[i] == p)
+            return 0;
+    return 1;
+}
+
+static int macro_param_step(int p, int dir, int current)
+{
+    int i;
+    for (i = 0; i < P_NPARAMS; i++) {
+        p = (p + dir + P_NPARAMS) % P_NPARAMS;
+        if (macro_param_available(p, current))
+            return p;
+    }
+    return p;
+}
 
 static int pool_count(uint32_t p)
 {
@@ -307,13 +395,167 @@ static void toggle_ui_mode(void)
 {
     ui.mode = ui.mode == UI_DEFAULT ? UI_CLASSIC : UI_DEFAULT;
     ui.overlay = 0;
+    ui.more = 0;
     ui.help = 0;
     say(ui.mode == UI_DEFAULT ? "DEFAULT" : "CLASSIC", "MODE");
+}
+
+static void more_back(void)
+{
+    switch (ui.more) {
+    case MORE_GUIDE_DETAIL:
+        ui.more = MORE_GUIDE_LIST;
+        break;
+    case MORE_MACRO_PARAM:
+        ui.more = MORE_MACRO_LIST;
+        break;
+    case MORE_PIECE_ACTION:
+        ui.more = MORE_PIECES;
+        break;
+    case MORE_PIECE_NAME:
+        ui.more = MORE_PIECE_ACTION;
+        break;
+    case MORE_LIST:
+        ui.more = MORE_NONE;
+        ui.overlay = 1;
+        break;
+    default:
+        ui.more = MORE_LIST;
+        break;
+    }
+}
+
+static void more_name_begin(void)
+{
+    const char *n = piece_name(ui.piece_sel);
+    int i;
+    for (i = 0; i < PIECE_NAME_MAX && n[i]; i++)
+        ui.name_edit[i] = n[i];
+    while (i < PIECE_NAME_MAX)
+        ui.name_edit[i++] = ' ';
+    while (i < 16)
+        ui.name_edit[i++] = 0;
+    ui.name_cursor = 0;
+    ui.more = MORE_PIECE_NAME;
+}
+
+static void more_select(void)
+{
+    switch (ui.more) {
+    case MORE_LIST:
+        if (ui.more_sel == 0)
+            ui.more = MORE_GUIDE_LIST;
+        else if (ui.more_sel == 1)
+            ui.more = MORE_SLEEP;
+        else if (ui.more_sel == 2) {
+            ui.screen_off = 1;
+            ui.screen_off_notice = 0;
+            ui.more = MORE_NONE;
+            ui.overlay = 0;
+        } else if (ui.more_sel == 3) {
+            ui.macro_sel = 0;
+            ui.more_sel = 0;
+            ui.more = MORE_MACRO_LIST;
+        } else {
+            ui.piece_sel = 0;
+            ui.more_sel = 0;
+            ui.more = MORE_PIECES;
+        }
+        break;
+    case MORE_GUIDE_LIST:
+        ui.guide_view = ui.more_sel;
+        ui.guide_scroll = 0;
+        ui.more = MORE_GUIDE_DETAIL;
+        break;
+    case MORE_GUIDE_DETAIL:
+        ui.more = MORE_GUIDE_LIST;
+        break;
+    case MORE_SLEEP:
+        if (ui.sleep_h || ui.sleep_m) {
+            ui.sleep_until = plat_ms() + (uint32_t)ui.sleep_h * 3600000u +
+                (uint32_t)ui.sleep_m * 60000u;
+            ui.sleep_active = 1;
+            ui.more = MORE_NONE;
+            ui.overlay = 0;
+            say("SLEEP TIMER", "STARTED");
+        } else
+            warn("SET A TIME", "FIRST");
+        break;
+    case MORE_MACRO_LIST:
+        ui.macro_sel = ui.more_sel;
+        ui.param_sel = (uint8_t)proj.macro[ui.macro_sel];
+        ui.more = MORE_MACRO_PARAM;
+        break;
+    case MORE_MACRO_PARAM:
+        if (macro_param_available(ui.param_sel, ui.macro_sel)) {
+            proj.macro[ui.macro_sel] = (uint8_t)ui.param_sel;
+            mark_dirty();
+            ui.more = MORE_MACRO_LIST;
+            say("MACRO", en_param_info(ui.param_sel)->name);
+        }
+        break;
+    case MORE_PIECES:
+        ui.piece_sel = ui.more_sel;
+        ui.piece_action = 0;
+        ui.more = MORE_PIECE_ACTION;
+        break;
+    case MORE_PIECE_ACTION:
+        if (ui.piece_action == 0)
+            more_name_begin();
+        else {
+            project_piece_reset_slot(ui.piece_sel);
+            if (ui.piece_sel == proj.piece) {
+                project_apply();
+                en_regrow();
+            }
+            mark_dirty();
+            say("RESET", piece_name(ui.piece_sel));
+        }
+        break;
+    case MORE_PIECE_NAME:
+        {
+            int i, end = PIECE_NAME_MAX;
+            while (end > 0 && ui.name_edit[end - 1] == ' ')
+                end--;
+            if (!end) {
+                warn("NAME REQUIRED", 0);
+                break;
+            }
+            for (i = 0; i < end; i++)
+                proj.piece_name[ui.piece_sel][i] = ui.name_edit[i];
+            while (i < (int)sizeof proj.piece_name[ui.piece_sel])
+                proj.piece_name[ui.piece_sel][i++] = 0;
+            mark_dirty();
+            ui.more = MORE_PIECE_ACTION;
+            say("PIECE NAME", piece_name(ui.piece_sel));
+        }
+        break;
+    default:
+        break;
+    }
 }
 
 static void button(int b)
 {
     int v;
+    if (ui.more) {
+        if (b == B_EDIT || b == B_HOME) {
+            more_back();
+            return;
+        }
+        if (b == B_SEL) {
+            more_select();
+            return;
+        }
+        if (b == B_SAVE) {
+            if (save_current() == 0)
+                say("SAVED", 0);
+            else
+                warn("NOT SAVED", "FLASH ERROR");
+            return;
+        }
+        return;
+    }
     for (v = 0; v < NVIEWS; v++)                 /* a page's button: its page */
         if (VIEW_BTN[v] == b) {
             if (ui.mode == UI_DEFAULT && ui.overlay && v == ui.view) {
@@ -328,6 +570,12 @@ static void button(int b)
         }
     switch (b) {
     case B_EDIT:
+        if (ui.mode == UI_DEFAULT && ui.overlay) {
+            ui.more = MORE_LIST;
+            ui.more_sel = 0;
+            ui.overlay = 0;
+            return;
+        }
         en_next();
         say("NEXT CHORD", en_playing ? "ON THE BAR" : 0);
         break;
@@ -406,15 +654,132 @@ static void help_tick(uint32_t btn, uint32_t keys)
     for (i = 0; i < NB; i++)
         if (btn == 1u << i && i != B_PLAY && !(ui.btn_used & btn) && now - ui.down_t[i] >= HELP_HOLD &&
             (int32_t)(ui.turn_t - ui.down_t[i]) <= 0) {
+            if (i == B_EDIT && !ui.more) {
+                ui.guide_view = ui.view;
+                ui.guide_scroll = 0;
+                ui.more = MORE_GUIDE_DETAIL;
+                ui.overlay = 0;
+                ui.btn_used |= btn;
+                return;
+            }
             ui.help = (uint8_t)(i + 1);
             ui.btn_used |= btn;                  /* its release now does nothing */
         }
+}
+
+static int guide_line_at(int wanted, char *out)
+{
+    int source;
+    for (source = 0; source < GUIDE_N[ui.guide_view]; source++) {
+        const char *s = GUIDE_TEXT[ui.guide_view][source];
+        int start = 0, len = 0;
+        while (s[len])
+            len++;
+        while (start < len) {
+            int end = start + GUIDE_LINE_MAX;
+            if (end > len)
+                end = len;
+            else {
+                while (end > start && s[end] != ' ')
+                    end--;
+                if (end == start)
+                    end = start + GUIDE_LINE_MAX;
+            }
+            while (end > start && s[end - 1] == ' ')
+                end--;
+            if (!wanted) {
+                int k = 0, i;
+                for (i = start; i < end; i++)
+                    out[k++] = (char)(s[i] >= 'a' && s[i] <= 'z' ? s[i] - 32 : s[i]);
+                out[k] = 0;
+                return 1;
+            }
+            wanted--;
+            start = end;
+            while (start < len && s[start] == ' ')
+                start++;
+        }
+    }
+    return 0;
+}
+
+static int guide_line_count(void)
+{
+    char line[48];
+    int n = 0;
+    while (guide_line_at(n, line))
+        n++;
+    return n;
+}
+
+static void more_scroll(int32_t e)
+{
+    int n = 0, v, steps = e > 0 ? (int)e : -(int)e, j;
+    if (!steps)
+        return;
+    switch (ui.more) {
+    case MORE_LIST: n = 5; break;
+    case MORE_GUIDE_LIST: n = NVIEWS; break;
+    case MORE_GUIDE_DETAIL:
+        v = (int)ui.guide_scroll + (e > 0 ? steps : -steps);
+        if (v < 0)
+            v = 0;
+        if (v >= guide_line_count())
+            v = guide_line_count() - 1;
+        ui.guide_scroll = (uint8_t)v;
+        return;
+    case MORE_MACRO_LIST: n = 4; break;
+    case MORE_MACRO_PARAM:
+        for (j = 0; j < steps; j++)
+            ui.param_sel = (uint8_t)macro_param_step(ui.param_sel, e > 0 ? 1 : -1, ui.macro_sel);
+        return;
+    case MORE_PIECES: n = NPIECES; break;
+    case MORE_PIECE_ACTION:
+        v = (int)ui.piece_action + (e > 0 ? steps : -steps);
+        ui.piece_action = (uint8_t)((v + 2) % 2);
+        return;
+    case MORE_PIECE_NAME:
+        v = (int)ui.name_cursor + (e > 0 ? steps : -steps);
+        v %= PIECE_NAME_MAX;
+        ui.name_cursor = (uint8_t)(v < 0 ? v + PIECE_NAME_MAX : v);
+        return;
+    default: return;
+    }
+    v = (int)ui.more_sel + (e > 0 ? steps : -steps);
+    ui.more_sel = (uint8_t)((v + n) % n);
+}
+
+static void more_name_char(int knob, int32_t e)
+{
+    int n = (int)(sizeof NAME_CHARS - 1), d = knob == 0 ? 1 : knob == 1 ? 3 : knob == 2 ? 10 : 20;
+    int idx = name_char_index(ui.name_edit[ui.name_cursor]);
+    idx = (idx + (int)e * d) % n;
+    if (idx < 0)
+        idx += n;
+    ui.name_edit[ui.name_cursor] = NAME_CHARS[idx];
 }
 
 static void input(void)
 {
     uint32_t btn = plat_buttons(), keys = plat_keys(), ch, i;
     int32_t e;
+    if (ui.screen_off) {
+        uint32_t changed = btn ^ ui.btn, key_changed = keys ^ ui.keys;
+        ui.btn = btn;
+        ui.keys = keys;
+        if ((changed & btn & (1u << B_SEL))) {
+            ui.screen_off = 0;
+            ui.screen_off_notice = 0;
+            ui.btn_used |= 1u << B_SEL;
+        } else if ((changed & btn) || (key_changed & keys))
+            ui.screen_off_notice = 1;
+        for (i = 0; i < NE; i++)
+            if (plat_enc((int)i) != 0)
+                ui.screen_off_notice = 1;
+        midi_in();
+        ui.act_t = plat_ms();
+        return;
+    }
     ch = btn ^ ui.btn;
     ui.btn = btn;
     for (i = 0; i < NB; i++) {
@@ -446,6 +811,10 @@ static void input(void)
         ui.act_t = plat_ms();
     midi_in();
     if ((e = plat_enc(EN_SELECT)) != 0) {        /* SELECT: pages, or HOME + tempo */
+        if (ui.more) {
+            more_scroll(e);
+            ui.turn_t = plat_ms();
+        } else
         if (btn >> B_HOME & 1u) {
             turn(EN_SELECT, P_TEMPO, e);
             ui.btn_used |= 1u << B_HOME;
@@ -493,8 +862,22 @@ static void input(void)
     }
     for (i = 0; i < 4; i++)
         if ((e = plat_enc(EN_K1 + (int)i)) != 0) {
-            int k = ui.mode == UI_DEFAULT && !ui.overlay ? ART_KNOB[i] : VIEW_KNOB[ui.view][i];
-            turn(EN_K1 + (int)i, k, e);
+            int k;
+            if (ui.more == MORE_SLEEP && i < 2) {
+                if (i == 0)
+                    ui.sleep_h = (uint8_t)((ui.sleep_h + e + 24) % 24);
+                else
+                    ui.sleep_m = (uint8_t)((ui.sleep_m + e + 60) % 60);
+                ui.touched = (int8_t)i;
+                ui.touch_until = plat_ms() + 1200u;
+            } else if (ui.more == MORE_PIECE_NAME) {
+                more_name_char((int)i, e);
+            } else if (ui.more) {
+                continue;
+            } else {
+                k = ui.mode == UI_DEFAULT && !ui.overlay ? art_knob((int)i) : VIEW_KNOB[ui.view][i];
+                turn(EN_K1 + (int)i, k, e);
+            }
             ui.touched = (int8_t)i;
             ui.touch_until = plat_ms() + 1200u;
             ui.act_t = ui.turn_t = plat_ms();
@@ -912,13 +1295,6 @@ static void draw_header(void)
         } else {
             itoa_u((uint32_t)proj.par[P_TEMPO], t);
         }
-        if (ui.view == V_SETUP) {                 /* Setup: the audio load too */
-            char c[12] = "CPU ";
-            itoa_u(plat_cpu_pct(), c + 4);
-            x -= text_w(&FONT_XS, c);
-            status_text_over_art(x, 8, &FONT_XS, c, K_DIM);
-            x -= 10;
-        }
         x -= text_w(&FONT_S, t);
         status_text_over_art(x, 6, &FONT_S, t, en_playing ? K_TEXT : K_DIM);
         x -= 16;
@@ -930,7 +1306,8 @@ static void draw_header(void)
             for (j = 0; j < 5; j++)
                 cv_rect(x + 2 + j, 9 + j, 1, 11 - 2 * j, K_DIM);
         }
-        w = status_text_over_art(6, 6, &FONT_B, piece_name(proj.piece), K_TEXT) + 4;
+        piece_title(piece_name(proj.piece), t);
+        w = status_text_over_art(6, 6, &FONT_B, t, K_TEXT) + 4;
         if (w + text_w(&FONT_XS, EN_NOTE_NAME[proj.par[P_ROOT]]) + 4 <= x) {
             w = status_text_over_art(w, 8, &FONT_XS, EN_NOTE_NAME[proj.par[P_ROOT]], K_TEXT);
             if (w + 3 + text_w(&FONT_XS, mode_name()) + 4 <= x)
@@ -1406,11 +1783,13 @@ static void draw_overlay(void);
 static void draw_art_level(void)
 {
     int i = ui.touched;
+    int k;
     char t[24], v[16];
     if (i < 0 || i >= 4 || plat_ms() >= ui.touch_until)
         return;
-    caps(t, ART_KNOB_LABEL[i], sizeof t);
-    knob_text(ART_KNOB[i], v);
+    k = art_knob(i);
+    caps(t, knob_name(k), sizeof t);
+    knob_text(k, v);
     {
         int n = 0;
         while (t[n])
@@ -1553,8 +1932,19 @@ static void draw_pixel_garden(int32_t origin)
     cv_blit(0, (uint32_t)origin);
 }
 
+static void draw_more(void);
+static void draw_screen_off(void);
+
 static void draw_main(void)
 {
+    if (ui.screen_off) {
+        draw_screen_off();
+        return;
+    }
+    if (ui.more) {
+        draw_more();
+        return;
+    }
     if (ui.frame % 3u)
         return;
     if (ui.mode == UI_DEFAULT && ui.overlay) {
@@ -1575,7 +1965,8 @@ static void draw_overlay_slice(int32_t origin)
         caps(t, VIEW_NAME[ui.view], sizeof t);
         text_center_over_art(120, 31, &FONT_B, t, K_ACC);
         text_center_over_art(120, 68, &FONT_XS, "SELECT: PAGE", K_DIM);
-        text_center_over_art(120, 80, &FONT_XS, "SEL: CLOSE", K_DIM);
+        text_center_over_art(120, 80, &FONT_XS, "EDIT: MORE", K_DIM);
+        text_center_over_art(120, 92, &FONT_XS, "SEL: CLOSE", K_DIM);
         {
             char c[12] = "CPU ";
             int32_t x;
@@ -1621,6 +2012,160 @@ static void draw_overlay(void)
 {
     draw_overlay_slice(0);
     draw_overlay_slice(SCENE_SLICE_H);
+}
+
+static void draw_more_row(int y, const char *s, int selected)
+{
+    char upper[24];
+    caps(upper, s, sizeof upper);
+    if (selected)
+        cv_rect(20, y - 4, 200, 21, K_LINE);
+    text_center_over_art(120, y, &FONT_S, upper, selected ? K_ACC : K_TEXT);
+}
+
+static void draw_more_footer(const char *s)
+{
+    text_center_over_art(120, 218, &FONT_XS, s, K_DIM);
+}
+
+static void draw_more_slice(int32_t origin)
+{
+    char t[48], c[2] = {0};
+    int i, p, y;
+    cv_begin_at(240, SCENE_SLICE_H, K_BG, origin);
+    switch (ui.more) {
+    case MORE_LIST:
+        text_center_over_art(120, 22, &FONT_B, "MORE", K_ACC);
+        for (i = 0; i < 5; i++)
+            draw_more_row(53 + i * 29, MORE_LABEL[i], i == ui.more_sel);
+        draw_more_footer("SELECT: SCROLL  SEL: SELECT");
+        break;
+    case MORE_GUIDE_LIST:
+        text_center_over_art(120, 22, &FONT_B, "GUIDE", K_ACC);
+        for (i = 0; i < NVIEWS; i++)
+            draw_more_row(53 + i * 24, VIEW_NAME[i], i == ui.more_sel);
+        draw_more_footer("SELECT: PAGE  SEL: OPEN");
+        break;
+    case MORE_GUIDE_DETAIL:
+        caps(t, VIEW_NAME[ui.guide_view], sizeof t);
+        text_center_over_art(120, 22, &FONT_B, t, K_ACC);
+        for (i = 0; i < 5; i++) {
+            if (!guide_line_at((int)ui.guide_scroll + i, t))
+                break;
+            text_center_over_art(120, 57 + i * 29, &FONT_S, t, K_TEXT);
+        }
+        draw_more_footer("SELECT: SCROLL  EDIT: BACK");
+        break;
+    case MORE_SLEEP:
+        text_center_over_art(120, 22, &FONT_B, "SLEEP TIMER", K_ACC);
+        itoa_u(ui.sleep_h, t);
+        text_center_over_art(72, 82, &FONT_B, t, K_ACC);
+        text_center_over_art(72, 106, &FONT_XS, "HOURS", K_DIM);
+        itoa_u(ui.sleep_m, t);
+        text_center_over_art(168, 82, &FONT_B, t, K_ACC);
+        text_center_over_art(168, 106, &FONT_XS, "MINUTES", K_DIM);
+        text_center_over_art(120, 145, &FONT_S, "K1: HOURS  K2: MINUTES", K_TEXT);
+        draw_more_footer("SEL: START  EDIT: BACK");
+        break;
+    case MORE_MACRO_LIST:
+        text_center_over_art(120, 22, &FONT_B, "MACROS", K_ACC);
+        for (i = 0; i < 4; i++) {
+            int k = proj.macro[i];
+            char q[24];
+            c[0] = (char)('1' + i);
+            c[1] = 0;
+            caps(q, en_param_info(k)->name, sizeof q);
+            t[0] = 'K';
+            t[1] = c[0];
+            t[2] = ':';
+            t[3] = ' ';
+            for (p = 0; q[p] && p < 19; p++)
+                t[4 + p] = q[p];
+            t[4 + p] = 0;
+            draw_more_row(66 + i * 34, t, i == ui.more_sel);
+        }
+        draw_more_footer("SELECT: KNOB  SEL: CHANGE");
+        break;
+    case MORE_MACRO_PARAM:
+        text_center_over_art(120, 22, &FONT_B, "MACRO PARAM", K_ACC);
+        p = ui.param_sel;
+        for (i = 0; i < 5; i++) {
+            if (i)
+                p = macro_param_step(p, 1, ui.macro_sel);
+            if (macro_param_available(p, ui.macro_sel)) {
+                caps(t, en_param_info(p)->name, sizeof t);
+                draw_more_row(65 + i * 31, t, i == 0);
+            }
+        }
+        draw_more_footer("SELECT: PARAM  SEL: ASSIGN");
+        break;
+    case MORE_PIECES:
+        text_center_over_art(120, 22, &FONT_B, "PIECES", K_ACC);
+        for (i = 0; i < 5; i++) {
+            int q = ((int)ui.more_sel - 2 + i + NPIECES) % NPIECES;
+            caps(t, piece_name(q), sizeof t);
+            draw_more_row(65 + i * 31, t, q == ui.more_sel);
+        }
+        draw_more_footer("SELECT: PIECE  SEL: OPEN");
+        break;
+    case MORE_PIECE_ACTION:
+        caps(t, piece_name(ui.piece_sel), sizeof t);
+        text_center_over_art(120, 22, &FONT_B, t, K_ACC);
+        draw_more_row(76, "RENAME", ui.piece_action == 0);
+        draw_more_row(112, "RESET", ui.piece_action == 1);
+        draw_more_footer("SELECT: OPTION  SEL: SELECT");
+        break;
+    case MORE_PIECE_NAME:
+        text_center_over_art(120, 22, &FONT_B, "RENAME", K_ACC);
+        for (y = 0; y < 2; y++)
+            for (i = 0; i < 6; i++) {
+                int n = y * 6 + i, x = 30 + i * 30;
+                c[0] = ui.name_edit[n] ? ui.name_edit[n] : ' ';
+                cv_rect(x - 9, 62 + y * 51, 18, 25, n == ui.name_cursor ? K_LINE : K_BG);
+                text_center_over_art(x, 68 + y * 51, &FONT_S, c, n == ui.name_cursor ? K_ACC : K_TEXT);
+            }
+        text_center_over_art(120, 180, &FONT_XS, "SELECT: CURSOR", K_DIM);
+        text_center_over_art(120, 194, &FONT_XS, "K1:1  K2:3  K3:10  K4:20", K_DIM);
+        draw_more_footer("SEL: SAVE  EDIT: BACK");
+        break;
+    default:
+        break;
+    }
+    cv_blit(0, (uint32_t)origin);
+}
+
+static void draw_more(void)
+{
+    draw_more_slice(0);
+    draw_more_slice(SCENE_SLICE_H);
+}
+
+static void draw_screen_off_slice(int32_t origin)
+{
+    cv_begin_at(240, SCENE_SLICE_H, RGB(0, 0, 0), origin);
+    if (ui.screen_off_notice)
+        text_center_over_art(120, 112, &FONT_S, "PRESS SEL TO WAKE SCREEN", K_TEXT);
+    cv_blit(0, (uint32_t)origin);
+}
+
+static void draw_screen_off(void)
+{
+    draw_screen_off_slice(0);
+    draw_screen_off_slice(SCENE_SLICE_H);
+}
+
+static void draw_splash_slice(int32_t origin)
+{
+    cv_begin_at(240, SCENE_SLICE_H, K_BG, origin);
+    text_center_over_art(120, 92, &FONT_B, "GRDN-1", K_ACC);
+    text_center_over_art(120, 120, &FONT_XS, "POWERED BY AMB-1", K_TEXT);
+    cv_blit(0, (uint32_t)origin);
+}
+
+void app_splash(void)
+{
+    draw_splash_slice(0);
+    draw_splash_slice(SCENE_SLICE_H);
 }
 
 /* Parameter controls sit over the garden's lower ground. */
@@ -1678,6 +2223,11 @@ static void draw_knobs(void)
 static void leds(void)
 {
     uint32_t b = 0, k = 0, i, ap = pool_abs();
+    if (ui.screen_off) {
+        plat_glow(0);
+        plat_leds(0, 0);
+        return;
+    }
     if (ui.mode == UI_CLASSIC || ui.overlay)
         b |= 1u << VIEW_BTN[ui.view];
     if (en_playing)
@@ -1735,6 +2285,13 @@ static void sp_cat(const char *s)
     while (*s && sp_n < ANN_MAX)
         sp_buf[sp_n++] = *s++;
     sp_buf[sp_n] = 0;
+}
+
+static void sp_piece_name(void)
+{
+    char t[24];
+    piece_title(piece_name(proj.piece), t);
+    sp_cat(t);
 }
 static void sp_int(uint32_t v)
 {
@@ -1820,7 +2377,7 @@ static void sp_page(int all)
     if (!all)
         return;
     sp_cat(". Piece ");
-    sp_cat(piece_name(proj.piece));
+    sp_piece_name();
     sp_cat(", ");
     sp_cat(EN_NOTE_NAME[proj.par[P_ROOT]]);
     sp_cat(" ");
@@ -1903,7 +2460,7 @@ static void sp_piece_text(void)                /* "PIECE Departures, C# Ionian, 
     sp_n = 0;
     sp_buf[0] = 0;
     sp_cat("PIECE ");
-    sp_cat(piece_name(proj.piece));
+    sp_piece_name();
     sp_cat(", ");
     sp_cat(EN_NOTE_NAME[proj.par[P_ROOT]]);
     sp_cat(" ");
@@ -2151,9 +2708,21 @@ void ui_init(void)
     sp_tp.play_t = plat_ms();
 }
 
+static void sleep_tick(void)
+{
+    if (!ui.sleep_active || (int32_t)(plat_ms() - ui.sleep_until) < 0)
+        return;
+    ui.sleep_active = 0;
+    sp_tp.playing = 0;
+    sp_tp.play_t = plat_ms();
+    en_play(0);
+    say("RESTING", "SLEEP TIMER");
+}
+
 void ui_frame(void)
 {
     input();
+    sleep_tick();
     autosave();
     draw_main();
     leds();

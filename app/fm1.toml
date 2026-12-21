@@ -1,5 +1,5 @@
-# AMB-1's build settings (fm1-base's tools/build.py: ./build.sh)
-name = "AMB"                   # the build's files: amb.fwsc, amb-X.Y.fwsc
+# GRDN-1's build settings (fm1-base's tools/build.py: ./build.sh)
+name = "grdn-1"                # the build's files: grdn-1.fwsc, grdn-1-vX.Y.fwsc
 id_prefix = "FM-1_7"           # package identity: dev FM-1_700, releases FM-1_7XXYYZZ (as AMB-1 0.9)
 usb_manufacturer = "AMB-1"
 usb_product = "AMB-1 FM-1"

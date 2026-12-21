@@ -18,7 +18,7 @@ shot usb.png
 battery -1
 wait 100
 shot unread.png
-# the Setup page, with the CPU beside it
+# the Setup page
 battery 2
 tap GLO
 wait 300

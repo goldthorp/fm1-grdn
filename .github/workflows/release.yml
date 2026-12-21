@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-# AMB-1's release: built from source on GitHub by the shared FM-1 builder, its packages signed with build
+# GRDN-1's release: built from source on GitHub by the shared FM-1 builder, its packages signed with build
 # provenance (BUILDING.md, Publishing a release). From fm1-base's template, as LOOM-8's; after X0X's
 # (charlesvestal/fm1-x0x#25, by Kerem Kilic) and Melodee's (keremimo/melodee 4f5fb6d).
 name: Build and attest firmware
@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: amb-release-${{ github.ref }}
+  group: grdn-1-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -26,7 +26,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TITLE: AMB-1
+          TITLE: GRDN-1
         run: |
           set -euo pipefail
           if [[ "$GITHUB_REF" != refs/tags/* ]]; then exit 0; fi
@@ -55,7 +55,7 @@ jobs:
       tests-block: true
       build: |
         set -euo pipefail
-        pkg=amb
+        pkg=grdn-1
         # the builder checks out without submodules: fm1-base (base/) and its felucca-bsp (base/bsp/), at the
         # commits this one links
         git submodule update --init --recursive
@@ -74,10 +74,10 @@ jobs:
         if [[ "$GITHUB_REF" == refs/tags/* ]]; then
           version=${GITHUB_REF_NAME#v}
           ./build.sh --release "$version"
-          cp "app/build/$pkg-$version.fwsc" build/release-assets/
+          cp "app/build/$pkg-v$version.fwsc" build/release-assets/
           cp "app/build/$pkg.bin" "build/release-assets/$pkg-$version-app.bin"
           # (the tests check the update path against app/build/$pkg.fwsc: there, the release package itself)
-          cp "app/build/$pkg-$version.fwsc" "app/build/$pkg.fwsc"
+          cp "app/build/$pkg-v$version.fwsc" "app/build/$pkg.fwsc"
           # the app for host apps (base/README.md, .rfm1)
           ./build.sh --rfm1 --release "$version"
           cp "app/build/$pkg-$version.rfm1" build/release-assets/
@@ -92,7 +92,7 @@ jobs:
         cp app/build/firmware.json build/release-assets/
       test: |
         set -euo pipefail
-        pkg=amb
+        pkg=grdn-1
         [ -f "app/build/$pkg.fwsc" ]
         sh tests/run_tests.sh
       packages: build/release-assets/*

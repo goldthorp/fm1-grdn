@@ -7,7 +7,20 @@
  * Tune and MIDI out are global. */
 project_t proj;
 
-const char *piece_name(int i) { return en_piece_name(i); }
+const char *piece_name(int i)
+{
+    return (unsigned)i < NPIECES && proj.piece_name[i][0] ? proj.piece_name[i] : en_piece_name(i);
+}
+
+static void piece_name_default(int i)
+{
+    const char *n = en_piece_name(i);
+    int k;
+    for (k = 0; k < PIECE_NAME_MAX && n[k]; k++)
+        proj.piece_name[i][k] = n[k] >= 'a' && n[k] <= 'z' ? (char)(n[k] - ('a' - 'A')) : n[k];
+    while (k < 16)
+        proj.piece_name[i][k++] = 0;
+}
 
 static int global_par(int p) { return p == P_TUNE || p == P_MIDI; }
 
@@ -42,6 +55,12 @@ void project_defaults(void)
         proj.par[i] = en_param_info(i)->def;
     take(&proj.slot[0]);
     proj.leds = 1;
+    proj.macro[0] = P_PAD;
+    proj.macro[1] = P_BELLS;
+    proj.macro[2] = P_BASS;
+    proj.macro[3] = P_PULSE;
+    for (i = 0; i < NPIECES; i++)
+        piece_name_default(i);
 }
 
 static int pool_ok(uint32_t p)                   /* the root and at least two more notes */
@@ -73,6 +92,23 @@ static int project_valid(void)                  /* an older format: the recipes 
     for (i = 0; i < NPIECES; i++)
         if (!pool_ok(proj.slot[i].pool) || !pars_ok(proj.slot[i].par))
             return 0;
+    for (i = 0; i < 4; i++)
+        if (proj.macro[i] >= P_NPARAMS)
+            return 0;
+    for (i = 0; i < 4; i++)
+        for (int j = i + 1; j < 4; j++)
+            if (proj.macro[i] == proj.macro[j])
+                return 0;
+    for (i = 0; i < NPIECES; i++) {
+        int k;
+        for (k = 0; k < 15 && proj.piece_name[i][k]; k++)
+            if (!((proj.piece_name[i][k] >= 'A' && proj.piece_name[i][k] <= 'Z') ||
+                  (proj.piece_name[i][k] >= '0' && proj.piece_name[i][k] <= '9') ||
+                  proj.piece_name[i][k] == ' '))
+                return 0;
+        if (k == 0 || proj.piece_name[i][k])
+            return 0;
+    }
     return 1;
 }
 
@@ -92,6 +128,15 @@ typedef struct {
     uint8_t rsv[16];
 } project_v3_t;
 
+typedef struct {
+    uint32_t magic, format;
+    int16_t par[P_NPARAMS];
+    uint16_t pool;
+    uint8_t leds, piece, rsv0[2];
+    slot_t slot[NPIECES];
+    uint8_t rsv[16];
+} project_v4_t;
+
 static void from_v3(const project_v3_t *o)
 {
     slot_t r;
@@ -102,32 +147,67 @@ static void from_v3(const project_v3_t *o)
     proj.leds = o->leds;
     proj.piece = o->piece < NPIECES ? o->piece : 0;
     memset(proj.rsv, 0, sizeof proj.rsv);
+    proj.macro[0] = P_PAD;
+    proj.macro[1] = P_BELLS;
+    proj.macro[2] = P_BASS;
+    proj.macro[3] = P_PULSE;
     for (i = 0; i < NPIECES; i++) {
         recipe(i, &r);
         for (p = 0; p < P_NPARAMS; p++)
             proj.slot[i].par[p] = p < V3_NPARAMS ? o->slot[i].par[p] : r.par[p];
         proj.slot[i].pool = o->slot[i].pool;
+        piece_name_default(i);
     }
     recipe(proj.piece, &r);
     for (p = 0; p < P_NPARAMS; p++)
         proj.par[p] = p < V3_NPARAMS ? o->par[p] : r.par[p];
 }
 
+static void from_v4(const project_v4_t *o)
+{
+    int i, p;
+    proj.magic = PROJ_MAGIC;
+    proj.format = PROJ_FORMAT;
+    proj.pool = o->pool;
+    proj.leds = o->leds;
+    proj.piece = o->piece < NPIECES ? o->piece : 0;
+    memset(proj.rsv, 0, sizeof proj.rsv);
+    proj.macro[0] = P_PAD;
+    proj.macro[1] = P_BELLS;
+    proj.macro[2] = P_BASS;
+    proj.macro[3] = P_PULSE;
+    for (i = 0; i < NPIECES; i++) {
+        for (p = 0; p < P_NPARAMS; p++)
+            proj.slot[i].par[p] = o->slot[i].par[p];
+        proj.slot[i].pool = o->slot[i].pool;
+        piece_name_default(i);
+    }
+    for (p = 0; p < P_NPARAMS; p++)
+        proj.par[p] = o->par[p];
+}
+
 int project_load(void)
 {
     static union {
         project_t now;
+        project_v4_t v4;
         project_v3_t v3;
     } buf;
     int n;
     memset(&buf, 0, sizeof buf);
     n = plat_store_load(OBJ_PROJ, &buf, sizeof buf);
-    if (n >= 8 && buf.now.magic == PROJ_MAGIC && buf.now.format == 3u)
+    if (n >= 8 && buf.now.magic == PROJ_MAGIC && buf.now.format == 4u)
+        from_v4(&buf.v4);
+    else if (n >= 8 && buf.now.magic == PROJ_MAGIC && buf.now.format == 3u)
         from_v3(&buf.v3);
     else
         proj = buf.now;
-    if (n >= 8 && project_valid())
+    if (n >= 8 && project_valid()) {
+        int i;
+        for (i = 0; i < NPIECES; i++)
+            proj.piece_name[i][PIECE_NAME_MAX] = 0;
         return 0;
+    }
     project_defaults();
     return -1;
 }
@@ -150,6 +230,25 @@ void project_piece_reset(void)
     slot_t s;
     recipe(proj.piece, &s);
     take(&s);
+}
+
+void project_piece_name_reset(int i)
+{
+    if ((unsigned)i >= NPIECES)
+        return;
+    piece_name_default(i);
+}
+
+void project_piece_reset_slot(int i)
+{
+    slot_t s;
+    if ((unsigned)i >= NPIECES)
+        return;
+    recipe(i, &s);
+    proj.slot[i] = s;
+    project_piece_name_reset(i);
+    if (i == proj.piece)
+        take(&s);
 }
 
 void project_apply(void)

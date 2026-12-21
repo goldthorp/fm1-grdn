@@ -25,6 +25,38 @@ int app_expect(const char *what, int *got)
         g = ui.mode;
     else if (!strcmp(what, "overlay"))
         g = ui.overlay;
+    else if (!strcmp(what, "more"))
+        g = ui.more;
+    else if (!strcmp(what, "more_sel"))
+        g = ui.more_sel;
+    else if (!strcmp(what, "name_cursor"))
+        g = ui.name_cursor;
+    else if (!strcmp(what, "param_sel"))
+        g = ui.param_sel;
+    else if (!strcmp(what, "screen_off"))
+        g = ui.screen_off;
+    else if (!strcmp(what, "screen_off_notice"))
+        g = ui.screen_off_notice;
+    else if (!strcmp(what, "panel_buttons"))
+        g = (int)lit_btn;
+    else if (!strcmp(what, "panel_keys"))
+        g = (int)lit_keys;
+    else if (!strcmp(what, "panel_dim_buttons"))
+        g = (int)dim_btn;
+    else if (!strcmp(what, "panel_dim_keys"))
+        g = (int)dim_keys;
+    else if (!strcmp(what, "lights_setting"))
+        g = proj.leds;
+    else if (!strcmp(what, "sleep_h"))
+        g = ui.sleep_h;
+    else if (!strcmp(what, "sleep_m"))
+        g = ui.sleep_m;
+    else if (!strcmp(what, "sleep_active"))
+        g = ui.sleep_active;
+    else if (!strncmp(what, "macro", 5))
+        g = proj.macro[atoi(what + 5) & 3];
+    else if (!strncmp(what, "piece_name_char", 15))
+        g = (unsigned char)proj.piece_name[proj.piece][atoi(what + 15)];
     else if (!strcmp(what, "menu_led"))
         g = ui.mode == UI_CLASSIC || ui.overlay;
     else if (!strcmp(what, "piece"))
@@ -89,6 +121,16 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         }
         o.slot[proj.piece].par[P_PAD] = o.par[P_PAD];
         plat_store_save(OBJ_PROJ, &o, sizeof o);
+        return 1;
+    }
+    if (!strcmp(cmd, "storelongname")) {
+        static project_t old;
+        old = proj;
+        old.par[P_PAD] = 33;
+        old.slot[old.piece].par[P_PAD] = 33;
+        memcpy(old.piece_name[old.piece], "TWELVE PLUS XYZ", 16);
+        if (plat_store_save(OBJ_PROJ, &old, sizeof old) != 0)
+            return 0;
         return 1;
     }
     return 0;

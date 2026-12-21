@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: MPL-2.0
 # Copyright (C) 2026 Charles Vestal
-# Build AMB-1 with fm1-base (base/, a git submodule).
+# Build GRDN-1 with fm1-base (base/, a git submodule).
 #   ./build.sh [--release X.Y] [--host | --web]
 #   JIELI_TOOLCHAIN  JieLi Linux toolchain (default: base/.toolchain, else ~/.jieli/toolchain)
 #   AC79_SDK         JieLi AC79 SDK (default: base/.toolchain, else ~/fw-AC79_AIoT_SDK)
@@ -25,4 +25,18 @@ fi
 PY="${PYTHON:-python3}"
 [ -f base/tools/build.py ] || { echo "build.sh: no fm1-base in base/ (git submodule update --init --recursive)"; exit 1; }
 "$PY" -c 'import PIL' 2>/dev/null || { echo "build.sh: $PY has no Pillow (pip3 install Pillow)"; exit 1; }
-exec "$PY" base/tools/build.py app "$@"
+"$PY" base/tools/build.py app "$@"
+
+release=
+prev=
+for arg in "$@"; do
+    if [ "$prev" = release ]; then
+        release=$arg
+        break
+    fi
+    prev=
+    [ "$arg" = --release ] && prev=release
+done
+if [ -n "$release" ] && [ -f "app/build/grdn-1-$release.fwsc" ]; then
+    mv "app/build/grdn-1-$release.fwsc" "app/build/grdn-1-v$release.fwsc"
+fi

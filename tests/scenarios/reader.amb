@@ -83,6 +83,7 @@ tap OCT+
 said BELL OCTAVE +1
 tap OCT-
 said BELL OCTAVE 0
+tap SEL
 tap EDIT
 said NEXT CHORD ON THE BAR
 # a help card: its button, then its lines
