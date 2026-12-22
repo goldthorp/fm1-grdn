@@ -16,13 +16,15 @@ tap EDIT
 turn SELECT 4 100
 tap SEL
 tap SEL
-turn SELECT 1 100
+turn SELECT 2 100
 tap SEL
-turn SELECT -1 100
+turn SELECT -2 100
 tap SEL
 expect more 9
+shot rename-first.png
 turn SELECT -1 100
 expect name_cursor 11
+shot rename-last.png
 turn K1 1 80
 turn SELECT 1 100
 expect name_cursor 0

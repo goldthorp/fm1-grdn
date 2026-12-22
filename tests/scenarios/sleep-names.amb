@@ -1,0 +1,43 @@
+# Format-6 placeholders gain their defaults without losing settings or custom names.
+wait 300
+turn PRESET 8
+expect piece 8
+storev6names
+reboot
+wait 300
+expect piece 8
+expect par0 33
+listen
+where
+said Piece Moonlit
+turn PRESET 1
+listen
+where
+said Piece My Name
+turn PRESET 1
+listen
+where
+said Piece Lullaby
+tap SAVE
+reboot
+wait 300
+expect piece 10
+turn PRESET -1
+listen
+where
+said Piece My Name
+turn PRESET -1
+expect par0 33
+listen
+where
+said Piece Moonlit
+
+# A later deliberate custom name matching a former placeholder is preserved.
+storev7placeholder
+reboot
+wait 300
+expect piece_name_char0 78
+expect piece_name_char3 49
+listen
+where
+said Piece New1

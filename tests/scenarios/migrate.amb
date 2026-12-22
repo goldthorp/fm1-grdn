@@ -18,3 +18,34 @@ reboot
 wait 300
 expect par0 33
 expect par26 30
+# The format-4 eight-piece layout keeps its active settings and gains the new recipes.
+storev4
+reboot
+wait 300
+expect piece 4
+expect par0 34
+turn PRESET 4
+expect piece 8
+expect par18 48
+# Format 5 preserves the selected piece, custom name, macros, and other slots.
+turn PRESET -4
+storev5
+reboot
+wait 300
+expect piece 4
+expect par0 33
+expect macro0 18
+expect piece_name_char0 84
+expect piece_name_char12 0
+turn PRESET -3
+expect piece 1
+expect par0 27
+turn PRESET 7
+expect piece 8
+expect par18 48
+tap SAVE
+reboot
+wait 300
+expect piece 8
+turn PRESET -7
+expect par0 27

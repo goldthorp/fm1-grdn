@@ -18,7 +18,7 @@
 /* the pages, one a layer (a button each); SELECT steps through them in this order */
 enum { V_GARDEN, V_PAD, V_BELLS, V_BASS, V_PULSE, V_SPACE, V_SETUP, NVIEWS };
 enum { UI_CLASSIC, UI_DEFAULT };
-static const char *const VIEW_NAME[NVIEWS] = {"Garden", "Pad", "Bells", "Bass", "Pulse", "Space", "Setup"};
+static const char *const VIEW_NAME[NVIEWS] = {"Main", "Pad", "Bells", "Bass", "Pulse", "Space", "Setup"};
 static const uint8_t VIEW_BTN[NVIEWS] = {B_HOME, B_ENV, B_ARP, B_LFO, B_SEQ, B_FX, B_GLO};
 /* the four knobs of each page: a parameter, or one of these; and what the knob is called there */
 enum { K_LEDS = 100, K_CPU, K_NONE };
@@ -99,7 +99,7 @@ static struct {
     int8_t touched;                    /* the knob turned last (0..3), shown bright for a moment */
     uint32_t touch_until;
     uint32_t frame;
-    uint8_t more, more_sel, guide_view, guide_scroll;
+    uint8_t more, more_sel, guide_view, guide_scroll, guide_hold, guide_overlay;
     uint8_t macro_sel, param_sel, piece_sel, piece_action, name_cursor;
     uint8_t sleep_h, sleep_m, sleep_active, screen_off, screen_off_notice;
     uint32_t sleep_until;
@@ -396,6 +396,7 @@ static void toggle_ui_mode(void)
     ui.mode = ui.mode == UI_DEFAULT ? UI_CLASSIC : UI_DEFAULT;
     ui.overlay = 0;
     ui.more = 0;
+    ui.guide_hold = 0;
     ui.help = 0;
     say(ui.mode == UI_DEFAULT ? "DEFAULT" : "CLASSIC", "MODE");
 }
@@ -411,6 +412,10 @@ static void more_back(void)
         break;
     case MORE_PIECE_ACTION:
         ui.more = MORE_PIECES;
+        break;
+    case MORE_PIECES:
+        ui.more_sel = 4;
+        ui.more = MORE_LIST;
         break;
     case MORE_PIECE_NAME:
         ui.more = MORE_PIECE_ACTION;
@@ -457,8 +462,8 @@ static void more_select(void)
             ui.more_sel = 0;
             ui.more = MORE_MACRO_LIST;
         } else {
-            ui.piece_sel = 0;
-            ui.more_sel = 0;
+            ui.piece_sel = proj.piece;
+            ui.more_sel = proj.piece;
             ui.more = MORE_PIECES;
         }
         break;
@@ -503,13 +508,16 @@ static void more_select(void)
         if (ui.piece_action == 0)
             more_name_begin();
         else {
-            project_piece_reset_slot(ui.piece_sel);
+            if (ui.piece_action == 1)
+                project_piece_randomize(ui.piece_sel);
+            else
+                project_piece_reset_slot(ui.piece_sel);
             if (ui.piece_sel == proj.piece) {
                 project_apply();
                 en_regrow();
             }
             mark_dirty();
-            say("RESET", piece_name(ui.piece_sel));
+            say(ui.piece_action == 1 ? "RANDOMIZED" : "RESET", piece_name(ui.piece_sel));
         }
         break;
     case MORE_PIECE_NAME:
@@ -539,6 +547,16 @@ static void button(int b)
 {
     int v;
     if (ui.more) {
+        if (b == B_GLO) {
+            ui.more = MORE_NONE;
+            ui.guide_hold = 0;
+            ui.mode = UI_DEFAULT;
+            ui.overlay = 0;
+            say("MENU", "CLOSED");
+            return;
+        }
+        if (ui.guide_hold && (b == B_HOME || b == B_SEL || b == B_EDIT))
+            return;
         if (b == B_EDIT || b == B_HOME) {
             more_back();
             return;
@@ -560,7 +578,7 @@ static void button(int b)
         if (VIEW_BTN[v] == b) {
             if (ui.mode == UI_DEFAULT && ui.overlay && v == ui.view) {
                 ui.overlay = 0;
-                say("GARDEN", "CLOSED");
+                say("MENU", "CLOSED");
                 return;
             }
             set_view(v);
@@ -613,7 +631,7 @@ static void button(int b)
     case B_SEL:
         if (ui.mode == UI_DEFAULT) {
             ui.overlay = !ui.overlay;
-            say(ui.overlay ? "CONTROLS" : "GARDEN", ui.overlay ? "OPEN" : "CLOSED");
+            say(ui.overlay ? "CONTROLS" : "MENU", ui.overlay ? "OPEN" : "CLOSED");
         }
         break;
     default: break;
@@ -658,6 +676,8 @@ static void help_tick(uint32_t btn, uint32_t keys)
                 ui.guide_view = ui.view;
                 ui.guide_scroll = 0;
                 ui.more = MORE_GUIDE_DETAIL;
+                ui.guide_hold = 1;
+                ui.guide_overlay = ui.overlay;
                 ui.overlay = 0;
                 ui.btn_used |= btn;
                 return;
@@ -736,7 +756,8 @@ static void more_scroll(int32_t e)
     case MORE_PIECES: n = NPIECES; break;
     case MORE_PIECE_ACTION:
         v = (int)ui.piece_action + (e > 0 ? steps : -steps);
-        ui.piece_action = (uint8_t)((v + 2) % 2);
+        v %= 3;
+        ui.piece_action = (uint8_t)(v < 0 ? v + 3 : v);
         return;
     case MORE_PIECE_NAME:
         v = (int)ui.name_cursor + (e > 0 ? steps : -steps);
@@ -782,6 +803,11 @@ static void input(void)
     }
     ch = btn ^ ui.btn;
     ui.btn = btn;
+    if (ui.guide_hold && !(btn & (1u << B_EDIT))) {
+        ui.guide_hold = 0;
+        ui.more = MORE_NONE;
+        ui.overlay = ui.guide_overlay;
+    }
     for (i = 0; i < NB; i++) {
         uint32_t m = 1u << i;
         if (!(ch & m))
@@ -1335,7 +1361,7 @@ static int help_lines(int b, const char *l[HELP_LINES])
     int n = 0;
 #define L(t) (l[n++] = (t))
     switch (b) {
-    case B_HOME: L("THE GARDEN"); L("TEMPO, EVOLVE, MOTION, DRIFT"); L("+ SELECT: TEMPO"); break;
+    case B_HOME: L("MAIN PAGE"); L("TEMPO, EVOLVE, MOTION, DRIFT"); L("+ SELECT: TEMPO"); break;
     case B_SEL: L("UNASSIGNED"); break;
     case B_ENV: L("THE PAD"); L("LEVEL, SWELL, BRIGHT,"); L("COLOUR"); break;
     case B_ARP: L("THE BELLS"); L("LEVEL, DENSITY, TONE,"); L("OCTAVE"); break;
@@ -1347,7 +1373,7 @@ static int help_lines(int b, const char *l[HELP_LINES])
     case B_REC: L("FREEZE: THE CHORD HOLDS"); L(" AND THE REVERB RINGS ON"); L("AGAIN: THAW"); break;
     case B_OCTDN: L("THE BELLS AN OCTAVE DOWN"); L("WITH OCT+, 5 S: UPDATE MODE"); break;
     case B_OCTUP: L("THE BELLS AN OCTAVE UP"); L("WITH OCT-, 5 S: UPDATE MODE"); break;
-    case B_SAVE: L("SAVES ALL EIGHT PIECES"); L("KEEP HOLDING: THE PIECE"); L(" BACK TO ITS RECIPE"); break;
+    case B_SAVE: L("SAVES ALL PIECES"); L("KEEP HOLDING: THE PIECE"); L(" BACK TO ITS RECIPE"); break;
     default: break;
     }
 #undef L
@@ -2031,7 +2057,7 @@ static void draw_more_footer(const char *s)
 static void draw_more_slice(int32_t origin)
 {
     char t[48], c[2] = {0};
-    int i, p, y;
+    int i, p;
     cv_begin_at(240, SCENE_SLICE_H, K_BG, origin);
     switch (ui.more) {
     case MORE_LIST:
@@ -2112,20 +2138,22 @@ static void draw_more_slice(int32_t origin)
         caps(t, piece_name(ui.piece_sel), sizeof t);
         text_center_over_art(120, 22, &FONT_B, t, K_ACC);
         draw_more_row(76, "RENAME", ui.piece_action == 0);
-        draw_more_row(112, "RESET", ui.piece_action == 1);
+        draw_more_row(112, "RANDOMIZE", ui.piece_action == 1);
+        draw_more_row(148, "RESET", ui.piece_action == 2);
         draw_more_footer("SELECT: OPTION  SEL: SELECT");
         break;
     case MORE_PIECE_NAME:
         text_center_over_art(120, 22, &FONT_B, "RENAME", K_ACC);
-        for (y = 0; y < 2; y++)
-            for (i = 0; i < 6; i++) {
-                int n = y * 6 + i, x = 30 + i * 30;
-                c[0] = ui.name_edit[n] ? ui.name_edit[n] : ' ';
-                cv_rect(x - 9, 62 + y * 51, 18, 25, n == ui.name_cursor ? K_LINE : K_BG);
-                text_center_over_art(x, 68 + y * 51, &FONT_S, c, n == ui.name_cursor ? K_ACC : K_TEXT);
-            }
+        for (i = 0; i < PIECE_NAME_MAX; i++) {
+            int width = pixel_text_w(&FONT_B, "A");
+            int x = 120 - PIECE_NAME_MAX * width / 2 + i * width;
+            c[0] = ui.name_edit[i] ? ui.name_edit[i] : ' ';
+            if (i == ui.name_cursor)
+                cv_rect(x, 93, width, 22, K_LINE);
+            text_over_art(x, 97, &FONT_B, c, i == ui.name_cursor ? K_ACC : K_TEXT);
+        }
         text_center_over_art(120, 180, &FONT_XS, "SELECT: CURSOR", K_DIM);
-        text_center_over_art(120, 194, &FONT_XS, "K1:1  K2:3  K3:10  K4:20", K_DIM);
+        text_center_over_art(120, 194, &FONT_XS, "KNOBS: CHARACTER", K_DIM);
         draw_more_footer("SEL: SAVE  EDIT: BACK");
         break;
     default:

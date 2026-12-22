@@ -72,7 +72,7 @@ GRDN-1 starts playing as soon as you switch it on. Try this:
 
 1. **Listen.** The first piece, Garden, is playing in D Dorian, with the pad, bells, bass and a
    soft pulse. Turn MASTER to set the volume.
-2. **Try another piece.** Turn PRESETS. Each of the eight pieces has its own key, tempo, sounds
+2. **Try another piece.** Turn PRESETS. Each of the sixteen pieces has its own key, tempo, sounds
    and amount of movement.
 3. **Change the scale.** Press a key whose note is lit to take that note out of the scale, so
    nothing plays it. Press it again to bring it back. Press a key that isn't lit to add its note.
@@ -102,26 +102,27 @@ The drawing at the top shows every control. Here they are in more detail.
 | PLAY | Grows or rests the garden. GRDN-1 starts growing by itself when you switch it on. When it rests, the sounds slowly fade out and the reverb rings away. PLAY is lit green while it grows. |
 | REC | Freezes the chord. The reverb rings on forever, while the bells and pulse go on dry above it. Press REC again to thaw. It's lit while frozen. |
 | EDIT | Moves to the next chord at the start of the next bar, or right away while resting. |
-| HOME | In Classic mode, opens the Garden page. In Default mode, opens the Garden controls menu. |
+| HOME | In Classic mode, opens the Main page. In Default mode, opens the Main controls menu. |
 | ENV · ARP · LFO · SEQ | In Classic mode, open the layer pages. In Default mode, open their controls menus. |
 | FX · GLO | In Classic mode, open the Space and Setup pages. In Default mode, open their controls menus. |
-| SELECT | In Default mode, turn clockwise from the art screen to open Garden, or counterclockwise to open Setup. On the menu, move through pages; turning past an edge closes the menu. In Classic mode, move through pages. Hold HOME and turn SELECT to change tempo from any page. |
+| SELECT | In Default mode, turn clockwise from the art screen to open Main, or counterclockwise to open Setup. On the menu, move through pages; turning past an edge closes the menu. In Classic mode, move through pages. Hold HOME and turn SELECT to change tempo from any page. |
 | SEL | In Default mode, opens or closes the controls menu. With GLO held, switches between Default and Classic modes. |
 | ALGORITHM | Picks the mode: Ionian, Dorian, Phrygian, Lydian, Mixolydian, Aeolian, or pentatonic major or minor. It loads the mode's scale. Once you change the scale with the keys, it's Custom. |
 | PRESETS | Picks the piece. For the list, see [The pieces](#s6). |
 | KNOB 1–4 | Set the four values on the current page. A few clicks always move one step at a time, and a quick turn speeds up, so half a turn sweeps the whole range. |
 | OCT− / OCT+ | Move the bells down or up an octave, up to two either way, from any page. |
 | MASTER | Sets the volume. |
-| SAVE | Saves all eight pieces. Hold it for 1.5 s to put the piece back to its recipe. |
+| SAVE | Saves all sixteen pieces. Hold it for 1.5 s to put the piece back to its recipe. |
 
 To find out what a button does, hold it for a second (any button but PLAY or SELECT), and a card explains it.
 A key, a knob or another button puts the card away, and letting go does nothing else.
 
 In Default mode, press EDIT while the controls menu is open to enter **MORE**. SELECT scrolls
-the vertical list and SEL selects:
+the vertical list and SEL selects. HOME goes back one screen; GLO closes MORE and returns to
+the art screen. If a guide was opened from Classic mode, GLO switches to Default mode.
 
-- **Guide** lists the parameter guides for every page. Hold EDIT on a page to open that page's
-  guide directly.
+- **Guide** lists the parameter guides for every page. Hold EDIT on a page to show its guide
+  until EDIT is released; turn SELECT while holding EDIT to scroll.
 - **Sleep Timer** uses K1 for hours and K2 for minutes. SEL starts it; when it expires, the
   garden enters Rest.
 - **Lights Out** blacks out the screen and switches off all panel lights without stopping the
@@ -130,12 +131,16 @@ the vertical list and SEL selects:
   latch it off until the device is power-cycled.
 - **Macros** reassigns K1–4 on the garden screen. A parameter can only be assigned to one
   macro. Press SAVE to store the assignments across power cycles.
-- **Pieces** lists all eight pieces. A selected piece can be renamed or RESET to its original
-  recipe and name. In the name editor, SELECT moves the cursor; K1 changes the character by 1,
+- **Pieces** lists all sixteen pieces, initially selecting the current piece. A selected piece can be
+  renamed, RANDOMIZEd, or RESET to its
+  original recipe and name. RANDOMIZE changes every piece-specific parameter and picks the scale
+  for the new mode, but keeps the name and shared Tune and MIDI out settings. It can substantially
+  change the sound and volume; start with the master volume low. Press SAVE to keep the result.
+  In the name editor, SELECT moves the cursor; K1 changes the character by 1,
   K2 by 3, K3 by 10 and K4 by 20. Names use up to 12 capitals, digits and spaces; longer
   names saved by earlier versions are shortened to 12 characters when loaded.
 
-![SAVE's card over the Pad page: SAVES ALL EIGHT PIECES. KEEP HOLDING: THE PIECE BACK TO ITS RECIPE](img/screen-help.png "SAVE's card")
+![An earlier SAVE help card over the Pad page](img/screen-help.png "SAVE's card")
 
 ---
 
@@ -201,7 +206,7 @@ Two things move over it all:
 
 ## 6. The pieces
 
-Turn PRESETS to choose one of eight pieces. Each piece is a recipe for the whole garden: the
+Turn PRESETS to choose one of sixteen pieces. Each piece is a recipe for the whole garden: the
 layers, the sounds, the tempo, key and mode, how busy it is and how far it moves. Each one
 remembers how you left it. To put the piece you're on back to its recipe, hold SAVE for 1.5 s.
 Tune, MIDI out and Lights are shared by all the pieces.
@@ -216,6 +221,11 @@ Tune, MIDI out and Lights are shared by all the pieces.
 | **Shoreline** | E pentatonic major, 64: dark, round bells lost in long echoes, as "2/2". |
 | **Glass** | Eb pentatonic minor, 76: clangy bells an octave up, dense. |
 | **Tides** | Bb Mixolydian, 70: sung voices, the most changeable (Evolve and Motion high). |
+| **Moonlit, Deep Rest, Lullaby, Soft Rain, Dusk, Dreamscape, Stillwater, First Light** | Eight quieter, slow-moving recipes for winding down, with little or no percussion. |
+
+Existing saved pieces and names are retained when upgrading from the eight-piece firmware.
+On upgrading from the 16-piece preview, unchanged NEW1–NEW8 names are replaced with the new
+defaults; other custom names and piece settings are kept.
 
 ---
 
@@ -225,7 +235,7 @@ Each layer has its own page and its own button, with four values on KNOB 1–4. 
 the layer's level. In Default mode, SELECT moves through the full-screen menu and closes it at
 either edge. In Classic mode, SELECT steps through pages in this order and wraps at the edges.
 
-### HOME: Garden
+### HOME: Main
 
 In Classic mode, the garden artwork remains visible on every parameter page.
 
@@ -333,7 +343,7 @@ never sees it.
 
 ## 9. Saving
 
-GRDN-1 keeps all eight pieces in the FM-1's memory, each as you left it: the knobs, the scale,
+GRDN-1 keeps all sixteen pieces in the FM-1's memory, each as you left it: the knobs, the scale,
 the tempo, the pad's sound and the bells' octave, plus Tune, MIDI out and Lights.
 
 - GRDN-1 saves by itself a few seconds after a change, but only while it rests. Writing to the
@@ -401,10 +411,10 @@ The defaults are Garden's; each piece has its own.
 
 | Page | Value | Range | Garden |
 |---|---|---|---|
-| Garden | Tempo | 30–120 | 72 |
-| Garden | Evolve | 0–100 | 35 |
-| Garden | Motion | 0–100 | 50 |
-| Garden | Drift | 20 s – 5:00 | 25 (about 40 s) |
+| Main | Tempo | 30–120 | 72 |
+| Main | Evolve | 0–100 | 35 |
+| Main | Motion | 0–100 | 50 |
+| Main | Drift | 20 s – 5:00 | 25 (about 40 s) |
 | Pad | Level | 0–100 | 60 |
 | Pad | Swell | 0–100 | 60 |
 | Pad | Bright | 0–100 | 40 |

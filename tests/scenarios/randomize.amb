@@ -1,0 +1,44 @@
+# Randomize an inactive piece without changing the playing piece or either name.
+wait 300
+tap SEL
+tap EDIT
+turn SELECT 4 100
+tap SEL
+turn SELECT 1 100
+tap SEL
+turn SELECT 1 100
+shot randomize.png
+snapshotpiece 1
+tap SEL
+expect snapshot_randomized 1
+snapshotpiece 1
+tap SAVE
+reboot
+wait 300
+expect snapshot_same 1
+
+# The saved randomized piece is taken up when selected.
+turn PRESET 1
+expect piece 1
+expect snapshot_same 1
+
+# Randomizing the playing piece updates all its values and retains them on SAVE.
+tap SEL
+tap EDIT
+turn SELECT 4 100
+tap SEL
+expect more_sel 1
+tap SEL
+turn SELECT 1 100
+snapshotpiece 1
+tap SEL
+expect snapshot_randomized 1
+snapshotpiece 1
+tap SEL
+expect snapshot_randomized 1
+snapshotpiece 1
+tap SAVE
+reboot
+wait 300
+expect piece 1
+expect snapshot_same 1

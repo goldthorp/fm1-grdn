@@ -8,10 +8,60 @@
  * (the project as AMB-1 0.9 before the layer pages wrote it, format 3, the playing piece's Pad at N); battery N (the
  * battery read as N, plat.h's plat_battery: -1..4; "battery off" the simulator's own, full). */
 
+static project_t piece_snapshot;
+static int snapshot_piece;
+
+static const int16_t *snapshot_par(const project_t *p, int i)
+{
+   return i == p->piece ? p->par : p->slot[i].par;
+}
+
+static uint16_t snapshot_pool(const project_t *p, int i)
+{
+   return i == p->piece ? p->pool : p->slot[i].pool;
+}
+
+static int snapshot_matches(int randomized)
+{
+   const int16_t *before = snapshot_par(&piece_snapshot, snapshot_piece);
+   const int16_t *after = snapshot_par(&proj, snapshot_piece);
+   int i, p;
+   if (memcmp(piece_snapshot.piece_name[snapshot_piece], proj.piece_name[snapshot_piece], 16))
+       return 0;
+   for (p = 0; p < P_NPARAMS; p++) {
+       const en_param_t *info = en_param_info(p);
+       if (global_par(p))
+           continue;
+       if (after[p] < info->lo || after[p] > info->hi)
+           return 0;
+       if (randomized ? after[p] == before[p] : after[p] != before[p])
+           return 0;
+   }
+   if (!randomized)
+       return snapshot_pool(&proj, snapshot_piece) == snapshot_pool(&piece_snapshot, snapshot_piece);
+   if (snapshot_pool(&proj, snapshot_piece) != EN_MODE_POOL[after[P_MODE]] ||
+       proj.piece != piece_snapshot.piece || proj.par[P_TUNE] != piece_snapshot.par[P_TUNE] ||
+       proj.par[P_MIDI] != piece_snapshot.par[P_MIDI])
+       return 0;
+   for (i = 0; i < NPIECES; i++) {
+       if (i == snapshot_piece)
+           continue;
+       if (memcmp(snapshot_par(&proj, i), snapshot_par(&piece_snapshot, i), sizeof proj.par) ||
+           snapshot_pool(&proj, i) != snapshot_pool(&piece_snapshot, i) ||
+           memcmp(proj.piece_name[i], piece_snapshot.piece_name[i], 16))
+           return 0;
+   }
+   return 1;
+}
+
 int app_expect(const char *what, int *got)
 {
     int g;
-    if (!strcmp(what, "playing"))
+    if (!strcmp(what, "snapshot_randomized"))
+        g = snapshot_matches(1);
+    else if (!strcmp(what, "snapshot_same"))
+        g = snapshot_matches(0);
+    else if (!strcmp(what, "playing"))
         g = en_playing;
     else if (!strcmp(what, "frozen"))
         g = en_frozen;
@@ -98,6 +148,14 @@ int app_expect(const char *what, int *got)
 int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, const char *d)
 {
     (void)b, (void)c, (void)d;
+    if (!strcmp(cmd, "snapshotpiece")) {
+        int i = atoi(a);
+        if ((unsigned)i >= NPIECES)
+            return 0;
+        snapshot_piece = i;
+        piece_snapshot = proj;
+        return 1;
+    }
     if (!strcmp(cmd, "battery")) {               /* battery N: plat_battery as N (-1..4), "battery off" its own */
         batt_host = (int8_t)(strcmp(a, "off") ? atoi(a) : -2);
         return 1;
@@ -114,7 +172,7 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         o.pool = proj.pool;
         o.leds = proj.leds;
         o.piece = proj.piece;
-        for (i = 0; i < NPIECES; i++) {
+        for (i = 0; i < OLD_NPIECES; i++) {
             for (k = 0; k < V3_NPARAMS; k++)
                 o.slot[i].par[k] = proj.slot[i].par[k];
             o.slot[i].pool = proj.slot[i].pool;
@@ -123,15 +181,59 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         plat_store_save(OBJ_PROJ, &o, sizeof o);
         return 1;
     }
-    if (!strcmp(cmd, "storelongname")) {
-        static project_t old;
-        old = proj;
+    if (!strcmp(cmd, "storev4")) {
+        static project_v4_t old;
+        memset(&old, 0, sizeof old);
+        old.magic = PROJ_MAGIC;
+        old.format = 4;
+        memcpy(old.par, proj.par, sizeof old.par);
+        old.pool = proj.pool;
+        old.leds = proj.leds;
+        old.piece = proj.piece;
+        memcpy(old.slot, proj.slot, sizeof old.slot);
+        old.par[P_PAD] = 34;
+        old.slot[old.piece].par[P_PAD] = 34;
+        return plat_store_save(OBJ_PROJ, &old, sizeof old) == 0;
+    }
+    if (!strcmp(cmd, "storev5") || !strcmp(cmd, "storelongname")) {
+        static project_v5_t old;
+        memset(&old, 0, sizeof old);
+        old.magic = PROJ_MAGIC;
+        old.format = 5;
+        memcpy(old.par, proj.par, sizeof old.par);
+        old.pool = proj.pool;
+        old.leds = proj.leds;
+        old.piece = proj.piece;
+        memcpy(old.slot, proj.slot, sizeof old.slot);
+        memcpy(old.macro, proj.macro, sizeof old.macro);
+        memcpy(old.piece_name, proj.piece_name, sizeof old.piece_name);
         old.par[P_PAD] = 33;
         old.slot[old.piece].par[P_PAD] = 33;
+        old.slot[1].par[P_PAD] = 27;
+        old.macro[0] = P_TEMPO;
         memcpy(old.piece_name[old.piece], "TWELVE PLUS XYZ", 16);
         if (plat_store_save(OBJ_PROJ, &old, sizeof old) != 0)
             return 0;
         return 1;
+    }
+    if (!strcmp(cmd, "storev6names") || !strcmp(cmd, "storev7placeholder")) {
+        static project_t old;
+        int i;
+        old = proj;
+        if (!strcmp(cmd, "storev6names")) {
+            old.format = 6;
+            for (i = OLD_NPIECES; i < NPIECES; i++) {
+                memset(old.piece_name[i], 0, sizeof old.piece_name[i]);
+                memcpy(old.piece_name[i], "NEW1", 4);
+                old.piece_name[i][3] = (char)('1' + i - OLD_NPIECES);
+            }
+            memcpy(old.piece_name[9], "MY NAME", 8);
+            old.par[P_PAD] = old.slot[8].par[P_PAD] = 33;
+        } else {
+            memset(old.piece_name[8], 0, sizeof old.piece_name[8]);
+            memcpy(old.piece_name[8], "NEW1", 4);
+        }
+        return plat_store_save(OBJ_PROJ, &old, sizeof old) == 0;
     }
     return 0;
 }

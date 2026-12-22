@@ -55,6 +55,24 @@ expect store_writes 1
 reboot
 wait 300
 expect piece 6
-turn PRESET 2
+turn PRESET 10
 expect piece 0
 expect par1 70
+# The new pieces can be edited, saved, restored, and wrap back to Garden.
+turn PRESET 8
+expect piece 8
+expect par18 48
+tap ENV
+spin K1 -5
+expect par0 43
+tap SAVE
+reboot
+wait 300
+expect piece 8
+expect par0 43
+press SAVE
+wait 1700
+release SAVE
+expect par0 48
+turn PRESET 8
+expect piece 0

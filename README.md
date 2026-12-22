@@ -22,16 +22,17 @@ where the command-line installer can reach it.
 | Keys | The scale: each key adds its note or takes it out |
 | PLAY · REC · EDIT | Grow / rest · freeze · the next chord; on the menu, EDIT opens MORE |
 | HOME · ENV · ARP · LFO · SEQ · FX · GLO | Open the pages in Classic mode; in Default mode, open the controls menu |
-| SELECT | In Default mode, open Garden or Setup from the art screen and move through menu pages; in Classic mode, move through pages |
+| SELECT | In Default mode, open Main or Setup from the art screen and move through menu pages; in Classic mode, move through pages |
 | SEL | In Default mode, open or close the controls menu; with GLO held, switch between Default and Classic |
-| ALGORITHM · PRESETS | The mode · the piece (eight of them) |
+| ALGORITHM · PRESETS | The mode · the piece (sixteen of them) |
 | OCT− / OCT+ | The bells' octave |
 | SAVE | Saves; held, puts the piece back to its recipe |
 
 Hold any button for a second and a card says what it does.
 
 The **MORE** menu adds page guides, a sleep timer, Lights Out mode, art-screen knob macros and
-piece renaming/reset. Hold EDIT on a page to open that page's guide directly.
+piece renaming/reset. Hold EDIT on a page to see its guide until EDIT is released. In MORE, HOME
+goes back and GLO returns to the art screen (switching to Default mode if necessary).
 
 GRDN-1 preserves AMB-1's [FM-1 Screen Reader](https://charlesvestal.github.io/fm1-reader/) support,
 including the page and its knobs, a knob's value as it turns, the piece, the chord as it moves, and

@@ -34,7 +34,7 @@ static const en_param_t PARAMS[P_NPARAMS] = {
 };
 const en_param_t *en_param_info(int i) { return (i >= 0 && i < P_NPARAMS) ? &PARAMS[i] : &PARAMS[0]; }
 
-/* the pieces: eight recipes for the whole garden (the FM-1's PRESETS, the web app's cards). Tune and
+/* the pieces: recipes for the whole garden (the FM-1's PRESETS, the web app's cards). Tune and
  * MIDI out are taken from here by neither: they belong to the player, not the piece */
 /*                     Pad Bel Bas Pul  Den Evo Dri Hit  Ech ET Rev Siz  Bri Swe Ton Mot  Tun MI Tem Rt Md Oc  PT  BO Gli Fif  Swi Hat
  * (PT: the pad's colour, 0 Rhodes, 1 Voices; BO: the bass's octave) */
@@ -50,6 +50,14 @@ static const struct {
     {"Shoreline",    {40, 60, 30, 0, 30, 40, 40, 0, 85, 4, 55, 95, 30, 80, 0, 85, 0, 1, 64, 4, 6, 0, 0, 0, 40, 20, 0, 30}},
     {"Glass",        {35, 80, 30, 20, 60, 55, 25, 25, 45, 2, 65, 80, 55, 45, 90, 50, 0, 1, 76, 3, 7, 1, 0, 1, 10, 30, 10, 85}},
     {"Tides",        {55, 60, 40, 35, 45, 75, 10, 40, 50, 3, 65, 85, 60, 60, 55, 95, 0, 1, 70, 10, 4, 0, 1, 0, 25, 55, 10, 50}},
+    {"Moonlit",      {48, 18, 12, 0, 15, 15, 45, 0, 35, 4, 75, 85, 25, 85, 15, 20, 0, 1, 48, 0, 0, -1, 0, -1, 55, 15, 0, 20}},
+    {"Deep Rest",    {52,  0, 10, 0, 12, 20, 55, 0, 25, 5, 80, 90, 30, 90, 10, 25, 0, 1, 44, 5, 5,  0, 1, -1, 65, 10, 0, 20}},
+    {"Lullaby",      {42, 24,  0, 0, 12, 10, 40, 0, 55, 5, 70, 88, 20, 80,  8, 15, 0, 1, 50, 7, 6, -1, 0,  0, 40, 10, 0, 20}},
+    {"Soft Rain",    {50, 12, 15, 0, 18, 25, 50, 0, 30, 4, 78, 92, 28, 88, 20, 30, 0, 1, 46, 2, 1, -1, 1, -1, 60, 20, 0, 20}},
+    {"Dusk",         {40, 20,  8, 0, 10, 12, 35, 0, 45, 4, 72, 82, 18, 75, 12, 18, 0, 1, 54, 4, 0, -1, 0, -1, 50, 15, 0, 20}},
+    {"Dreamscape",   {46,  8,  0, 0, 14, 18, 60, 0, 20, 5, 85, 95, 22, 95, 15, 35, 0, 1, 40, 9, 5, -1, 1,  0, 55, 10, 0, 20}},
+    {"Stillwater",   {38, 22, 12, 0, 16, 20, 45, 0, 50, 5, 75, 90, 32, 82, 20, 25, 0, 1, 52, 5, 3, -1, 0, -1, 45, 20, 0, 20}},
+    {"First Light",  {50, 14,  8, 0, 10, 15, 55, 0, 38, 4, 80, 88, 25, 90, 10, 20, 0, 1, 42, 10, 4, -1, 1, -1, 70, 10, 0, 20}},
 };
 
 const char *en_piece_name(int i) { return PIECES[(unsigned)i < EN_NPIECES ? i : 0].name; }

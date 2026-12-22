@@ -179,11 +179,13 @@ function recipe(i) {
 function loadStore() {
   try {
     const s = JSON.parse(localStorage.getItem(STORE) || "null");
-    if (s && s.slots && s.slots.length === W.app_npieces() && s.slots.every((x) => x.par.length <= W.app_nparams())) {
+    if (s && s.slots && (s.slots.length === W.app_npieces() || s.slots.length === 8) &&
+        s.slots.every((x) => x.par.length <= W.app_nparams())) {
       s.slots.forEach((x, i) => {      // kept before the bass and the pulse had their own settings: those from the recipe
         const r = recipe(i).par;
         while (x.par.length < r.length) x.par.push(r[x.par.length]);
       });
+      while (s.slots.length < W.app_npieces()) s.slots.push(recipe(s.slots.length));
       return s;
     }
   } catch { /* none, or unreadable: the recipes */ }

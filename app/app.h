@@ -21,8 +21,7 @@
 enum { OBJ_PROJ, OBJ_PANEL, OBJ_NOBJ };
 #define APP_STORE_MAP {0xFC000u, 0xDC000u}
 #define PROJ_MAGIC 0x314F4E45u           /* "ENO1" */
-#define PROJ_FORMAT 5u                   /* 5: macro assignments and piece names (4 and 3 are carried over;
-                                          * older formats give the recipes) */
+#define PROJ_FORMAT 7u                   /* named sleep pieces; formats 3 through 6 are carried over */
 #define NPIECES EN_NPIECES
 #define PIECE_NAME_MAX 12
 
@@ -54,6 +53,7 @@ const char *piece_name(int i);
 void project_piece(int i);               /* the playing piece kept, piece i taken up as it was left */
 void project_piece_reset(void);          /* the playing piece back to its recipe */
 void project_piece_reset_slot(int i);    /* one piece's settings and name back to its recipe */
+void project_piece_randomize(int i);     /* randomize one piece, keeping its name and global settings */
 void project_piece_name_reset(int i);    /* one piece's name back to its recipe */
 
 void ui_init(void);

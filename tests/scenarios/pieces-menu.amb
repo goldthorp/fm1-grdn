@@ -1,0 +1,38 @@
+# Open the list on the current piece, including the last slot.
+wait 300
+turn PRESET -1 100
+expect piece 15
+tap SEL
+tap EDIT
+turn SELECT 4 100
+tap SEL
+expect more 7
+expect more_sel 15
+shot pieces-current.png
+
+# Back from an action keeps the browsed selection; reopening the list resets it.
+turn SELECT -1 100
+expect more_sel 14
+tap SEL
+expect more 8
+tap HOME
+expect more 7
+expect more_sel 14
+tap HOME
+expect more 1
+expect more_sel 4
+tap SEL
+expect more 7
+expect more_sel 15
+
+# The same default applies while resting.
+tap HOME
+tap HOME
+tap PLAY
+wait 100
+expect playing 0
+tap EDIT
+turn SELECT 4 100
+tap SEL
+expect more 7
+expect more_sel 15

@@ -89,12 +89,12 @@ turn SELECT 4 100
 tap SEL
 tap SEL
 expect more 8
-turn SELECT 1 100
+turn SELECT 2 100
 tap SEL
 expect more 8
 expect piece_name_char1 65
 
-# Holding EDIT on a page opens that page's guide.
+# Holding EDIT shows the guide until release and restores the controls page.
 tap EDIT
 expect more 7
 tap EDIT
@@ -104,19 +104,20 @@ expect more 0
 expect overlay 1
 press EDIT
 wait 1000
-release EDIT
 expect more 3
 shot guide.png
-tap HOME
-expect more 2
-tap HOME
-expect more 1
-tap HOME
+turn SELECT 1 100
+expect more 3
+release EDIT
 expect more 0
+expect overlay 1
 tap ENV
 expect view 1
 press EDIT
 wait 1000
-release EDIT
 expect more 3
 shot pad-guide.png
+release EDIT
+expect more 0
+expect overlay 1
+expect view 1
