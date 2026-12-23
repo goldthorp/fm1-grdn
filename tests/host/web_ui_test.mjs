@@ -18,14 +18,9 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(file).pipe(res);
 });
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-const candidates = [process.env.CHROME_BIN, "google-chrome", "chromium", "chromium-browser"].filter(Boolean);
-let chrome;
-for (const bin of candidates) {
-  const proc = spawn(bin, ["--headless", "--no-sandbox", "--no-proxy-server", "--host-resolver-rules=MAP grdn.test 127.0.0.1", "--disable-dev-shm-usage", "--disable-background-timer-throttling", "--autoplay-policy=no-user-gesture-required", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });
-  proc.on("error", () => {});
-  if (proc.pid) { chrome = proc; break; }
-}
-assert.ok(chrome, "Chrome is required (set CHROME_BIN)");
+const candidates = [process.env.CHROME_BIN, "google-chrome", "google-chrome-stable", "/opt/google/chrome/chrome", "chromium", "chromium-browser"].filter(Boolean);
+let chrome, browserPort, browserProfile;
+const diagnostics = [];
 let ws;
 const delay = (n) => new Promise((resolve) => setTimeout(resolve, n));
 async function wait(fn, timeout = 8000) {
@@ -36,8 +31,27 @@ async function wait(fn, timeout = 8000) {
   }
   throw new Error("Timed out waiting for browser");
 }
+for (const [i, bin] of candidates.entries()) {
+  browserProfile = path.join(profile, String(i));
+  fs.mkdirSync(browserProfile);
+  const proc = spawn(bin, ["--headless", "--no-sandbox", "--no-proxy-server", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--host-resolver-rules=MAP grdn.test 127.0.0.1", "--disable-dev-shm-usage", "--disable-background-timer-throttling", "--autoplay-policy=no-user-gesture-required", "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=0", `--user-data-dir=${browserProfile}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
+  let stderr = "", exited = false;
+  proc.stderr?.on("data", (data) => { stderr += data.toString(); });
+  proc.on("error", (err) => { exited = true; stderr += err.message; });
+  proc.on("exit", () => { exited = true; });
+  const start = Date.now();
+  while (!exited && Date.now() - start < 5000) {
+    try { browserPort = fs.readFileSync(path.join(browserProfile, "DevToolsActivePort"), "utf8").split("\n")[0]; } catch {}
+    if (browserPort) break;
+    await delay(100);
+  }
+  if (browserPort) { chrome = proc; break; }
+  diagnostics.push(`${bin}: ${stderr.trim() || "did not open a debugging port"}`);
+  if (!exited) proc.kill();
+}
+assert.ok(chrome, `Chrome is required (set CHROME_BIN).\n${diagnostics.join("\n")}`);
 try {
-  const port = await wait(() => fs.readFileSync(path.join(profile, "DevToolsActivePort"), "utf8").split("\n")[0]);
+  const port = browserPort;
   const page = await wait(async () => (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((x) => x.type === "page"));
   ws = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
