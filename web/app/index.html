@@ -61,6 +61,7 @@ canvas { display: block; width: 100%; aspect-ratio: 1; image-rendering: pixelate
 #editor { display: none; }
 #mobileNav #menuToggle { min-width: 72px; }
 #mobilePiece, #mobileNav, #mobileKeysWrap, #mobileHint { display: none; }
+#screenMenu, #screenOff { display: none; }
 #msg { min-height: 1.4em; margin: 4px 0 0; color: var(--muted); }
 details { background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin: 0 0 10px; }
 summary { min-height: 44px; padding: 10px 12px; cursor: pointer; color: var(--accent); font-weight: 700; }
@@ -111,6 +112,14 @@ td.v { width: 4.3em; text-align: right; font-variant-numeric: tabular-nums; colo
   #mobileNav #menuToggle { margin-right: auto; }
   #mobileNav #menuPrev, #mobileNav #menuNext { min-width: 42px; }
   #mobileHint { position: absolute; z-index: 3; display: block; left: 14px; right: 14px; bottom: max(117px, calc(env(safe-area-inset-bottom) + 105px)); color: #f6efcd; font-size: 11px; text-align: center; text-shadow: 0 1px 3px #08141c; pointer-events: none; }
+  #screenMenu { position: fixed; z-index: 20; left: 50%; bottom: max(82px, calc(env(safe-area-inset-bottom) + 70px)); transform: translateX(-50%); width: min(290px, calc(100% - 28px)); padding: 10px; border: 1px solid #64807a; border-radius: 12px; background: #14272f; box-shadow: 0 8px 25px #08141c; }
+  #screenMenu:not([hidden]) { display: grid; gap: 6px; }
+  #screenMenu button { color: #f6efcd; background: #20343a; border-color: #64807a; }
+  #screenMenu #turnScreenOff { color: #132124; background: #f6ca6f; border-color: #f6ca6f; font-weight: 700; }
+  #screenOff { position: fixed; z-index: 2147483647; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; background: #000; color: #000; touch-action: none; -webkit-tap-highlight-color: transparent; }
+  #screenOff:not([hidden]) { display: block; }
+  #screenOff:focus-visible { outline: none; }
+  body.screen-off { background: #000; }
   #editor { position: absolute; z-index: 6; inset: max(72px, calc(env(safe-area-inset-top) + 60px)) 10px max(72px, calc(env(safe-area-inset-bottom) + 60px)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; border: 1px solid #64807a; border-radius: 14px; background: #14272ff5; color: #f6efcd; padding: 8px; box-shadow: 0 8px 25px #08141c; }
   #editor:not([hidden]) { display: block; }
   #editor header { position: sticky; inset: auto; display: flex; justify-content: space-between; padding: 4px 4px 8px; background: #14272f; z-index: 1; }
@@ -209,6 +218,11 @@ td.v { width: 4.3em; text-align: right; font-variant-numeric: tabular-nums; colo
   <button id="keyboardToggle" aria-expanded="false" aria-controls="mobileKeysWrap">Keys</button>
 </nav>
 <div id="mobileHint">Swipe to change piece · Tap to edit</div>
+<div id="screenMenu" role="group" aria-label="Screen options" hidden>
+  <button id="turnScreenOff">Turn screen off</button>
+  <button id="cancelScreenMenu">Cancel</button>
+</div>
+<button id="screenOff" aria-label="Wake screen" hidden></button>
 <section id="mobileKeysWrap" aria-label="Keyboard and scale" hidden>
   <div id="mobileKeyOptions"><label>Root <select id="mobileRoot" aria-label="Keyboard root"></select></label><label>Mode <select id="mobileMode" aria-label="Keyboard mode"></select></label></div>
   <div id="mobileKeys" role="group" aria-label="One octave keyboard"></div>
@@ -256,7 +270,7 @@ const NLOOP = 4, LOOP_MAX = 29;
 const STORE = "eno-app-1";
 const THEMES = ["dark", "light", "dusk"];
 const MENUS = ["Main", "Pad", "Bells", "Bass", "Pulse", "Space", "Key", "Setup"];
-let mobileMenu = -1, keyboardOpen = false, editorOpen = false;
+let mobileMenu = -1, keyboardOpen = false, editorOpen = false, screenOff = false, suppressTapUntil = 0;
 const isMobile = () => matchMedia("(max-width: 740px)").matches;
 // the layers, as the FM-1's pages: [parameter, its name there]
 const GROUPS = [
@@ -387,7 +401,7 @@ const cur = () => S.slots[S.piece];
 const par = (p) => (p === P.TUNE ? S.tune : cur().par[p]);
 
 // ------------------------------------------------------------------ the audio
-let ac = null, node = null, queue = [], ready = false, playing = true, frozen = false, mediaAudio = null;
+let ac = null, node = null, queue = [], ready = false, playing = true, frozen = false;
 function send(m) { if (ready) node.port.postMessage(m); else queue.push(m); }
 function sendAll() {
   for (let p = 0; p < W.app_nparams(); p++) send({ t: "set", p, v: par(p) });
@@ -395,11 +409,6 @@ function sendAll() {
   send({ t: "pool", v: cur().pool });
 }
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-const isAndroid = /Android/i.test(navigator.userAgent);
-function resumeMedia() {
-  if (mediaAudio && mediaAudio.paused) mediaAudio.play().catch((err) => console.warn("GRDN-1 media playback:", err));
-  if (silent && silent.paused) silent.play().catch((err) => console.warn("GRDN-1 keep-alive:", err));
-}
 async function begin() {
   const go = $("go");
   go.disabled = true;
@@ -407,9 +416,6 @@ async function begin() {
   try {
     if (!window.AudioContext && !window.webkitAudioContext) throw new Error("This browser does not support Web Audio.");
     ac = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 44100, latencyHint: "playback" });
-    if (navigator.audioSession) {
-      try { navigator.audioSession.type = "playback"; } catch (err) { console.warn("GRDN-1 audio session:", err); }
-    }
     if (!ac.audioWorklet) throw new Error("This browser does not support AudioWorklet. Try HTTPS or localhost.");
     await ac.audioWorklet.addModule("worklet.js");
     node = new AudioWorkletNode(ac, "amb-app", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
@@ -419,22 +425,21 @@ async function begin() {
     // path's buffer holds. ?stream goes the old way, ?direct leaves out the silent element (to compare).
     const opt = (k) => new RegExp("[?&]" + k + "\\b").test(location.search);
     let routed = false;
-    if ((isIOS && opt("stream") || isAndroid && !opt("direct")) && ac.createMediaStreamDestination) {
+    if (isIOS && opt("stream") && ac.createMediaStreamDestination) {
       try {
         const dest = ac.createMediaStreamDestination(), el = new Audio();
         node.connect(dest);
         el.srcObject = dest.stream;
         el.setAttribute("playsinline", "");
         await el.play();
-        mediaAudio = el;
         routed = true;
-      } catch (err) {
-        node.disconnect();
-        console.warn("GRDN-1 media route unavailable:", err);
-      }
+      } catch { routed = false; }
     }
     if (!routed) node.connect(ac.destination);
-    if ((isIOS || isAndroid) && !routed && !opt("direct")) keepAlive();
+    if (isIOS && !routed) {
+      try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch { /* older iOS */ }
+      if (!opt("direct")) keepAlive();
+    }
     const readyP = new Promise((res) => {
       node.port.onmessage = (e) => {
         const m = e.data;
@@ -461,7 +466,6 @@ async function begin() {
     if (Math.abs(ac.sampleRate - 44100) > 1) msg(`Audio at ${ac.sampleRate} Hz: the pitch will be off.`);
   } catch (err) {
     if (ac && ac.state !== "closed") ac.close().catch(() => {});
-    if (mediaAudio) { mediaAudio.pause(); mediaAudio = null; }
     ac = node = null; ready = false; queue = [];
     go.disabled = false;
     go.textContent = "Begin";
@@ -478,10 +482,10 @@ function keepAlive() {
   w(0, "RIFF"); v.setUint32(4, 36 + 2 * n, true); w(8, "WAVEfmt "); v.setUint32(16, 16, true);
   v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 16000, true);
   v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, 2 * n, true);
-  if (!silent) silent = new Audio(URL.createObjectURL(new Blob([b], { type: "audio/wav" })));
+  silent = new Audio(URL.createObjectURL(new Blob([b], { type: "audio/wav" })));
   silent.loop = true;
   silent.setAttribute("playsinline", "");
-  silent.play().catch((err) => console.warn("GRDN-1 keep-alive:", err));
+  silent.play().catch(() => { /* refused: plays only while the page is on screen */ });
 }
 // what is announced: the piece (on a change), growing or resting, frozen or not, and the chord each time the garden
 // moves on. Gathered for a moment and said together, so a new piece (and the chord it grows) is one message;
@@ -525,32 +529,28 @@ function setPlaying(on) {
   $("play").textContent = on ? "Rest" : "Play";
   $("sceneStatus").textContent = frozen ? "Frozen" : on ? "Growing" : "Resting";
   if (navigator.mediaSession) navigator.mediaSession.playbackState = on ? "playing" : "paused";
-  if (on && ready) resumeMedia();
 }
 function mediaSession() {
   if (!navigator.mediaSession || !window.MediaMetadata) return;
-  navigator.mediaSession.metadata = new MediaMetadata({ title: pieceName(S.piece), artist: "GRDN-1 · AMB-1", artwork: [{ src: new URL("icon.png", location.href).href, sizes: "192x192", type: "image/png" }] });
+  navigator.mediaSession.metadata = new MediaMetadata({ title: pieceName(S.piece), artist: "GRDN-1 · AMB-1" });
   try {
     navigator.mediaSession.setActionHandler("play", () => setPlaying(true));
     navigator.mediaSession.setActionHandler("pause", () => setPlaying(false));
-    navigator.mediaSession.setActionHandler("stop", () => setPlaying(false));
-    navigator.mediaSession.setActionHandler("previoustrack", () => choosePiece((S.piece + W.app_npieces() - 1) % W.app_npieces()));
-    navigator.mediaSession.setActionHandler("nexttrack", () => choosePiece((S.piece + 1) % W.app_npieces()));
   } catch { /* not every action exists everywhere */ }
 }
 let lock = null;
 async function wake(on) {
   try {
-    if (on && navigator.wakeLock) lock = await navigator.wakeLock.request("screen");
+    if (on) { if (!lock && navigator.wakeLock) lock = await navigator.wakeLock.request("screen"); }
     else if (lock) { await lock.release(); lock = null; }
   } catch { /* refused: the screen sleeps as usual */ }
 }
 document.addEventListener("visibilitychange", () => {
   send({ t: "vis", v: document.visibilityState === "visible" });   // hidden: the worklet stops sending the state
   if (document.visibilityState === "visible") {
-    if (S && S.awake && !lock) wake(true);
-    if (ac && ac.state !== "running" && playing) ac.resume().catch((err) => console.warn("GRDN-1 audio resume:", err));
-    if (playing) resumeMedia();
+    if (S && (S.awake || screenOff) && !lock) wake(true);
+    if (ac && ac.state !== "running" && playing) ac.resume();
+    if (silent && silent.paused) silent.play().catch(() => {});   // after a call or another app's audio
   }
 });
 
@@ -633,6 +633,24 @@ function toggleKeyboard(open) {
   $("keyboardToggle").setAttribute("aria-expanded", String(open));
   $("keyboardToggle").setAttribute("aria-pressed", String(open));
   document.body.classList.toggle("keyboard-open", open);
+}
+function showScreenMenu(open) {
+  $("screenMenu").hidden = !open;
+  if (open) $("turnScreenOff").focus();
+}
+function setScreenOff(on) {
+  screenOff = on && isMobile();
+  $("screenOff").hidden = !screenOff;
+  document.body.classList.toggle("screen-off", screenOff);
+  if (screenOff) {
+    showScreenMenu(false);
+    $("screenOff").focus();
+    wake(true);
+  } else {
+    if (S && !S.awake) wake(false);
+    dirty = true;
+    suppressTapUntil = performance.now() + 500;
+  }
 }
 function toggleEditor(open) {
   editorOpen = open && isMobile();
@@ -770,7 +788,32 @@ function mobileControls() {
   if (focused !== null) keys.querySelector(`[data-note="${focused}"]`)?.focus();
 }
 function mobileGestures() {
-  let start = null, swipeAt = 0;
+  let start = null, swipeAt = 0, holdTimer = 0, holdStart = null;
+  const cancelHold = () => { clearTimeout(holdTimer); holdTimer = 0; holdStart = null; };
+  document.addEventListener("pointerdown", (e) => {
+    if (!isMobile() || e.button > 0) return;
+    if (!$("screenMenu").hidden && !e.target.closest("#screenMenu")) { showScreenMenu(false); suppressTapUntil = performance.now() + 500; }
+    if (screenOff || e.target.closest("button, select, input, summary, label, #screenMenu")) return;
+    holdStart = { x: e.clientX, y: e.clientY };
+    holdTimer = setTimeout(() => {
+      if (!holdStart) return;
+      suppressTapUntil = performance.now() + 1000;
+      showScreenMenu(true);
+      holdStart = null;
+    }, 650);
+  }, true);
+  document.addEventListener("pointermove", (e) => {
+    if (holdStart && Math.hypot(e.clientX - holdStart.x, e.clientY - holdStart.y) > 10) cancelHold();
+  }, { passive: true });
+  document.addEventListener("pointerup", () => { if (holdTimer) cancelHold(); }, true);
+  document.addEventListener("pointercancel", cancelHold, true);
+  document.addEventListener("contextmenu", (e) => {
+    if (isMobile() && !e.target.closest("button, select, input, summary, label")) e.preventDefault();
+  });
+  $("turnScreenOff").onclick = () => setScreenOff(true);
+  $("cancelScreenMenu").onclick = () => { showScreenMenu(false); suppressTapUntil = performance.now() + 500; };
+  $("screenOff").addEventListener("pointerdown", () => { if (screenOff) setScreenOff(false); });
+  $("screenOff").onclick = () => { if (screenOff) setScreenOff(false); };
   document.addEventListener("touchstart", (e) => {
     if (!isMobile() || editorOpen || e.touches.length !== 1 || e.target.closest("button, select, input, summary, #editor")) return;
     start = { x: e.touches[0].clientX, y: e.touches[0].clientY };
@@ -790,13 +833,13 @@ function mobileGestures() {
   $("menuNext").onclick = () => stepPiece(1);
   $("keyboardToggle").onclick = () => toggleKeyboard(!keyboardOpen);
   $("display").addEventListener("click", (e) => {
-    if (isMobile() && !editorOpen && performance.now() - swipeAt > 400) toggleEditor(true);
+    if (isMobile() && !editorOpen && performance.now() - swipeAt > 400 && performance.now() > suppressTapUntil) toggleEditor(true);
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && editorOpen) toggleEditor(false); });
   $("pieceSelect").onchange = (e) => choosePiece(+e.target.value);
   $("mobileRoot").onchange = (e) => { setPar(P.ROOT, +e.target.value); refresh(); };
   $("mobileMode").onchange = (e) => { const m = +e.target.value; setPar(P.MODE, m); setPool(W.app_mode_pool(m)); refresh(); };
-  window.addEventListener("resize", () => { if (!isMobile() && editorOpen) toggleEditor(false); dirty = true; });
+  window.addEventListener("resize", () => { if (!isMobile()) { if (editorOpen) toggleEditor(false); if (screenOff) setScreenOff(false); } dirty = true; });
 }
 
 function applyTheme(theme) {
@@ -1219,7 +1262,7 @@ function draw() {
 const calm = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
 let moving = false, drawnAt = 0;
 function tick(t) {
-  if (dirty || (t - drawnAt >= (calm.matches ? 2000 : 100))) { dirty = moving = false; drawnAt = t; draw(); }
+  if (!screenOff && (dirty || (t - drawnAt >= (calm.matches ? 2000 : 100)))) { dirty = moving = false; drawnAt = t; draw(); }
   requestAnimationFrame(tick);
 }
 

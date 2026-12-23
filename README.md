@@ -67,9 +67,9 @@ On phones the artwork fills the screen and changes with each piece. Swipe left o
 or use the top dropdown. Tap the artwork or **Edit** to open the scrollable accordion: Scale and notes come
 first, followed by Main, Pad, Bells, Bass, Pulse, Space and Setup. **Next** closes the current section and
 opens the next; manually opened sections can stay open together. **Keys** is a quick keyboard toggle.
-On Android, the app uses a media-backed audio route when available to keep playing with the screen locked;
-closing the tab or app can still stop playback. This depends on the browser and OS, and physical phone
-lock-screen behavior should be checked on the device.
+Hold the artwork to show **Turn screen off**. The app goes completely black and wakes on any tap.
+This blacks out the app, not the phone's hardware backlight; it asks the browser to keep the screen awake
+while black when supported. Closing the tab or app can still stop playback.
 
 ## Credits
 
