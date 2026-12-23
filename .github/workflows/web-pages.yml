@@ -1,0 +1,56 @@
+name: Deploy standalone web app
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/web-pages.yml
+      - app/dsp/**
+      - web/app/**
+      - tests/host/app_test.mjs
+      - tests/host/web_ui_test.mjs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: grdn-web-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install Emscripten
+        run: |
+          git clone -q https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          git -C "$RUNNER_TEMP/emsdk" checkout -q a2b92777574c2feda07994cd4f1079a3dfc151f8
+          "$RUNNER_TEMP/emsdk/emsdk" install 6.0.10
+          "$RUNNER_TEMP/emsdk/emsdk" activate 6.0.10
+      - name: Build and test the standalone web app
+        run: |
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          sh web/app/build.sh
+          node tests/host/app_test.mjs app/build/app/amb.wasm
+          if command -v google-chrome >/dev/null; then
+            node tests/host/web_ui_test.mjs app/build/app
+          fi
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: app/build/app
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -45,6 +45,13 @@ For a pinned local setup on Linux, run `sh base/tools/setup_toolchain.sh --only 
 web/app/build.sh              # the web app (the engine alone, for phone and desktop): app/build/app/
 ```
 
+To try the standalone web app, run `python3 -m http.server 8765 --directory app/build/app`, then open
+`http://localhost:8765` (or your computer's LAN address from a phone on the same network). It needs
+Emscripten to build, not the device toolchain. Chrome/Edge on HTTPS or localhost can install it as a web app
+and use it offline after the first visit; a plain HTTP LAN address can show the layout but does not support
+audio or offline installation. `node tests/host/web_ui_test.mjs app/build/app` tests the mobile UI if Chrome is installed
+(`CHROME_BIN` can override its path).
+
 `JIELI_TOOLCHAIN` and `AC79_SDK` override the default locations (`~/.jieli/toolchain`, `~/fw-AC79_AIoT_SDK`),
 `PYTHON` the Python that runs the build. The build also checks the image, RAM and pool sizes, that register access
 stays in felucca-bsp, and that no double-precision code is linked.
@@ -63,6 +70,16 @@ help cards, the screen reader, an AMB-1 0.9 project carried over), with audio an
 
 `app/build/host/amb_host SCRIPT OUTDIR` runs one script. The commands are listed at the top of
 `base/host/plat_host.c`, and AMB-1's own checks and commands at the top of `app/host.c`.
+
+## Publishing the standalone web app
+
+The [web Pages workflow](.github/workflows/web-pages.yml) builds `web/app/` and deploys only the standalone
+app to GitHub Pages; it does not publish the firmware emulator or change the firmware release workflow.
+It runs on pushes to `main` that affect the web app or its tests, and can also be started manually in Actions.
+The repository must have GitHub Pages available; for a private personal repository on GitHub Free, use a
+public repository (the app itself is public when deployed). GitHub Pro also supports Pages for private
+repositories; a privately accessible site requires an organization with GitHub Enterprise Cloud.
+When the workflow succeeds, GitHub shows the deployed URL in its `github-pages` environment.
 
 ## Install
 

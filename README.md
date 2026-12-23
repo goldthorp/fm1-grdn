@@ -8,6 +8,13 @@ presentation; it does not replace the sound design.
 
 - **Try it in your browser**: build the emulator locally with `./build.sh --web`, then serve
   `app/build/emu/` (for example, `python3 -m http.server 8765 --directory app/build/emu`)
+- **Use it on a phone or desktop**: run `sh web/app/build.sh`, then
+  `python3 -m http.server 8765 --directory app/build/app`. Open `http://localhost:8765` on this
+  computer, or use your computer's LAN address on a phone (for example `http://192.168.1.10:8765`).
+  Audio needs a tap to begin and HTTPS or localhost (plain HTTP LAN addresses can show the layout but
+  cannot play audio). HTTPS is also needed for offline installation on a public address.
+- **Deploy the standalone web app**: the [web Pages workflow](.github/workflows/web-pages.yml) builds and
+  publishes it separately from the firmware site. See [BUILDING.md](BUILDING.md#publishing-the-standalone-web-app).
 - **Install it**: build `app/build/grdn-1.fwsc` and use the command-line installer described in
   [BUILDING.md](BUILDING.md)
 - **Read the manual**: [docs/MANUAL.md](docs/MANUAL.md)
@@ -53,7 +60,11 @@ python3 base/tools/fm1_install.py app/build/grdn-1.fwsc # install it over USB
 
 `app/build/host/amb_host SCRIPT OUTDIR` runs the whole app on a computer from a script
 (`tests/scenarios/*.amb`), with audio and screenshots coming out. `./build.sh --web` builds the same code for the
-browser (the emulator); `web/app/build.sh` builds the engine alone into a web app for phone and desktop.
+browser (the emulator); `web/app/build.sh` builds the engine alone into a standalone web app for phone and desktop.
+It includes the pixel garden, sixteen pieces, touch controls, themes and a sleep timer. It stores settings in
+the browser and can be installed where the browser supports web apps; it does not connect to a physical FM-1.
+On phones the artwork fills the screen without page scrolling: choose a piece from the top dropdown, swipe
+left or right for the instrument menus, and use **Keys** to show a one-octave keyboard with root and mode selectors.
 
 ## Credits
 

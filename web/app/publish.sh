@@ -12,7 +12,7 @@ sh web/app/build.sh
 node tests/host/app_test.mjs app/build/app/amb.wasm
 git -C "$SITE" pull -q --ff-only
 mkdir -p "$SITE/amb"
-cp app/build/app/index.html app/build/app/worklet.js app/build/app/amb.wasm "$SITE/amb/"
+cp app/build/app/index.html app/build/app/worklet.js app/build/app/amb.wasm app/build/app/manifest.webmanifest app/build/app/icon.svg app/build/app/icon.png app/build/app/sw.js "$SITE/amb/"
 SHA=$(git rev-parse --short HEAD)
 git -C "$SITE" add amb
 if git -C "$SITE" diff --cached --quiet; then echo "site: amb unchanged"; exit 0; fi

@@ -10,5 +10,5 @@ emcc -O2 -ffp-contract=off -std=gnu99 -Wall -Wextra -Wno-unused-function \
     -DEN_HOST -Iapp/dsp -Ibase/include \
     --no-entry -sSTANDALONE_WASM -sSTACK_SIZE=262144 -sINITIAL_MEMORY=8388608 -sFILESYSTEM=0 \
     -o app/build/app/amb.wasm web/app/amb_api.c app/dsp/amb.c
-cp web/app/index.html web/app/worklet.js app/build/app/
+cp web/app/index.html web/app/worklet.js web/app/manifest.webmanifest web/app/icon.svg web/app/icon.png web/app/sw.js app/build/app/
 echo "app: app/build/app ($(wc -c < app/build/app/amb.wasm) B wasm)"

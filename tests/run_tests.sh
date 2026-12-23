@@ -44,6 +44,9 @@ run host-build sh build.sh --host
 if command -v emcc >/dev/null 2>&1; then
     run emu sh -c "sh build.sh --web && node tests/host/emu_test.mjs $B/emu/app.wasm"
     run app sh -c "sh web/app/build.sh >/dev/null && node tests/host/app_test.mjs $B/app/amb.wasm"
+    if [ -n "${CHROME_BIN:-}" ] || command -v google-chrome >/dev/null 2>&1 || command -v chromium >/dev/null 2>&1 || command -v chromium-browser >/dev/null 2>&1; then
+        run web-ui node tests/host/web_ui_test.mjs $B/app
+    fi
 else
     echo "  skip emu, app (no emcc)"
 fi

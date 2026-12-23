@@ -5,105 +5,209 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#f6eeb5">
-<title>AMB-1 · A generative ambient garden</title>
-<meta name="description" content="AMB-1: a generative ambient garden.">
+<meta name="theme-color" content="#101b20">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.png">
+<title>GRDN-1 · A generative ambient garden</title>
+<meta name="description" content="GRDN-1: a generative ambient garden, powered by AMB-1.">
 <style>
-/* the colours of Ambient 1: Music for Airports (1978): the map's paper, its greens, its rivers, the ink */
 :root {
-  --paper: #f6eeb5; --green-1: #d0dc92; --green-2: #c2ce7f; --green-3: #9cb16f;
-  --river: #85c3c1; --river-2: #549995; --ink: #1d1b02;
-  color-scheme: light;
+  --paper: #101b20; --card: #17262b; --field: #20343a; --line: #42605d; --ink: #f6efcd;
+  --muted: #b8c8b6; --accent: #f6ca6f; --green: #91c985; --river: #86ced4; --selected: #36554d;
+  --shadow: #080e13; color-scheme: dark;
 }
-body { background: var(--paper); color: var(--ink); margin: 0; padding-inline: 16px; padding-block: 12px 40px;
-       font: 15px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
-#page { max-width: 980px; margin: 0 auto; }
-h1 { font-weight: 300; font-size: 26px; letter-spacing: .02em; margin: 6px 0 2px; text-transform: uppercase; }
-h1 small { font-size: 15px; }
-#sub { text-transform: uppercase; margin: 0 0 10px; }
-hr { border: 0; border-top: 1px solid var(--ink); margin: 10px 0; }
-a { color: var(--ink); }
+:root[data-theme="light"] { --paper: #f6efce; --card: #fff8dc; --field: #eee6ba; --line: #77845e; --ink: #202c24;
+  --muted: #445846; --accent: #80501b; --green: #3f703d; --river: #23696a; --selected: #d6e3a4; --shadow: #d8d4a7; color-scheme: light; }
+:root[data-theme="dusk"] { --paper: #241c2a; --card: #302638; --field: #3e3047; --line: #795e78; --ink: #fae6d4;
+  --muted: #dcc0d0; --accent: #ffb48c; --green: #b4d194; --river: #9fd2de; --selected: #62475f; --shadow: #150f1d; color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--paper); color: var(--ink); margin: 0; padding: max(18px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(26px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+       font: 15px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+#page { max-width: 1000px; margin: 0 auto; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+h1 { font-size: clamp(26px, 6vw, 36px); line-height: 1; letter-spacing: .08em; margin: 0; }
+#sub { color: var(--muted); margin: 5px 0 0; font-size: 13px; }
 button, select, input { font: inherit; color: var(--ink); }
-button { background: var(--green-1); border: 1px solid var(--ink); padding: 2px 10px; cursor: pointer; }
-button[aria-pressed="true"] { background: var(--river); }
-select { background: #fffbe0; border: 1px solid var(--ink); padding: 1px 2px; }
-input[type="range"] { accent-color: var(--river-2); width: 100%; margin: 0; }
-input[type="checkbox"] { accent-color: var(--river-2); }
-.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 8px 0; }
-#wrap { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
-#left { flex: 1 1 360px; max-width: 540px; }
-#right { flex: 1 1 340px; }
-/* the pieces as an album's tracks, listed beside the garden display */
-#stage { display: flex; gap: 14px; align-items: flex-start; }
-#tracks { flex: 0 0 auto; }
-#tracks .cap { text-transform: uppercase; letter-spacing: .06em; font-size: 13px; margin: 0 0 4px; }
-#tracks button { display: flex; align-items: baseline; gap: .6em; width: 100%; white-space: nowrap;
-  background: none; border: 0; border-bottom: 1px solid var(--green-3); padding: 5px 4px; margin: 0; text-align: left; }
-#tracks button:first-of-type { border-top: 1px solid var(--green-3); }
-#tracks .num { color: var(--river-2); font-variant-numeric: tabular-nums; min-width: 1.1em; }
-#tracks button:hover { background: var(--green-1); }
-#tracks button[aria-current="true"] { background: var(--river); }
-#tracks button[aria-current="true"] .num { color: var(--ink); }
-#display { flex: 1 1 0; min-width: 0; }
-canvas { display: block; width: 100%; aspect-ratio: 1 / 1.1; cursor: pointer; touch-action: manipulation; }
-#msg { min-height: 1.4em; margin: 2px 0; }
-fieldset { border: 1px solid var(--ink); margin: 0 0 10px; padding: 4px 10px 8px; }
-legend { text-transform: uppercase; padding: 0 4px; }
+button { min-height: 44px; background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; cursor: pointer; touch-action: manipulation; }
+button:hover { border-color: var(--accent); }
+button[aria-pressed="true"] { background: var(--selected); border-color: var(--accent); }
+select { width: 100%; min-height: 44px; background: var(--field); border: 1px solid var(--line); border-radius: 7px; padding: 5px 8px; }
+input[type="range"] { accent-color: var(--green); width: 100%; min-height: 36px; margin: 0; cursor: pointer; }
+input[type="checkbox"] { accent-color: var(--green); width: 22px; height: 22px; margin: 0; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
+#transport { justify-content: center; }
+#go, #play { min-width: 108px; background: var(--accent); color: var(--paper); border-color: var(--accent); font-weight: 700; }
+#go:disabled { opacity: .65; }
+#keyLine { color: var(--muted); font-size: 14px; }
+#wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, .85fr); gap: 24px; align-items: start; }
+#left, #right { min-width: 0; }
+#stage { display: grid; gap: 13px; }
+#tracks { display: flex; flex-wrap: wrap; gap: 6px; }
+#tracks .cap { width: 100%; color: var(--muted); margin: 0 0 2px; text-transform: uppercase; font-size: 12px; letter-spacing: .1em; }
+#tracks button { display: flex; align-items: baseline; gap: 5px; white-space: nowrap; background: var(--card); padding: 6px 9px; min-height: 44px; }
+#tracks .num { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+#tracks button[aria-current="true"] { background: var(--selected); border-color: var(--accent); color: var(--ink); }
+#display { position: relative; background: #0c1f2b; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: 0 8px 28px var(--shadow); }
+canvas { display: block; width: 100%; aspect-ratio: 1; image-rendering: pixelated; touch-action: manipulation; }
+#sceneLabel { position: absolute; top: 8px; left: 10px; right: 10px; display: flex; justify-content: space-between; gap: 8px; color: #f6efcd; font-size: 13px; font-weight: 700; pointer-events: none; text-shadow: 1px 1px #0c1f2b, -1px -1px #0c1f2b; }
+#sceneStatus { color: #f6ca6f; }
+#sceneChord { position: absolute; top: 14%; left: 4%; color: #f6efcd; font: 700 18px/1.1 system-ui, sans-serif; text-shadow: 0 1px 3px #08141c; pointer-events: none; }
+#mobilePiece, #mobileNav, #mobileKeysWrap, #mobileHint { display: none; }
+#msg { min-height: 1.4em; margin: 4px 0 0; color: var(--muted); }
+details { background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin: 0 0 10px; }
+summary { min-height: 44px; padding: 10px 12px; cursor: pointer; color: var(--accent); font-weight: 700; }
+details > div { padding: 0 12px 8px; }
 table { width: 100%; border-collapse: collapse; }
-td { padding: 3px 0; vertical-align: middle; }
-td.n { width: 6.5em; }
-td.v { width: 4.5em; text-align: right; font-variant-numeric: tabular-nums; }
-#scale button { width: 2.6em; padding: 2px 0; margin: 1px; background: #fffbe0; }
-#scale button[aria-pressed="true"] { background: var(--green-3); }
-#scale button.root { outline: 2px solid var(--river-2); outline-offset: -3px; }
-#go { font-size: 17px; padding: 4px 18px; background: var(--river); }
-#foot { margin-top: 16px; font-size: 13px; }
-:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-#scale button.root:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+td { padding: 2px 0; vertical-align: middle; }
+td.n { width: 6em; }
+td.v { width: 4.3em; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+#scale { padding-top: 5px; padding-bottom: 5px; }
+#scale button { width: 2.9em; min-width: 44px; padding: 2px 0; margin: 2px; background: var(--field); }
+#scale button[aria-pressed="true"] { background: var(--selected); color: var(--ink); }
+#scale button.root { border: 2px solid var(--accent); }
+#foot { margin-top: 18px; color: var(--muted); font-size: 13px; }
+#foot label { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-right: 8px; }
+#foot button { margin: 4px 0; }
+.settings { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.settings label { display: flex; align-items: center; gap: 6px; }
+.settings select { width: auto; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 740px) {
+  :root, :root[data-theme] { --paper: #101b20; --card: #17262b; --field: #20343a; --line: #42605d; --ink: #f6efcd;
+    --muted: #b8c8b6; --accent: #f6ca6f; --green: #91c985; --river: #86ced4; --selected: #36554d; --shadow: #080e13; color-scheme: dark; }
+  html, body { height: 100%; height: 100dvh; overflow: hidden; overscroll-behavior: none; }
+  body { padding: 0; background: #0c1f2b; }
+  #page, main { position: relative; width: 100%; height: 100%; max-width: none; margin: 0; }
+  header { position: absolute; z-index: 4; inset: max(12px, env(safe-area-inset-top)) 14px auto; margin: 0; gap: 8px; }
+  header h1 { color: #f6efcd; font-size: 19px; text-shadow: 0 1px 4px #08141c; white-space: nowrap; }
+  #sub, #tracks, #keyLine, #theme { display: none; }
+  #mobilePiece { display: block; flex: 1; min-width: 0; margin-left: auto; }
+  #pieceSelect { color: #f6efcd; background: #10252ce8; border-color: #64807a; font-weight: 700; text-overflow: ellipsis; }
+  #wrap, #left, #stage { display: block; width: 100%; height: 100%; }
+  #display { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; box-shadow: none; touch-action: pan-y; }
+  #ring { width: 100%; height: 100%; aspect-ratio: auto; image-rendering: auto; }
+  #sceneLabel { top: max(70px, calc(env(safe-area-inset-top) + 60px)); left: 18px; right: 18px; font-size: 12px; text-shadow: 0 1px 3px #08141c; }
+  #scenePiece { display: none; }
+  #sceneStatus { color: #f6ca6f; }
+  #sceneChord { top: max(92px, calc(env(safe-area-inset-top) + 82px)); left: 18px; font-size: 25px; }
+  #transport { position: absolute; z-index: 5; bottom: max(12px, env(safe-area-inset-bottom)); left: 12px; right: 12px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; margin: 0; padding: 0; background: none; }
+  #transport button { min-width: 0; font-size: 13px; padding: 6px 3px; background: #142b31eb; color: #f6efcd; border-color: #64807a; box-shadow: 0 3px 12px #08141c80; }
+  #transport #go, #transport #play { background: #f6ca6f; color: #132124; border-color: #f6ca6f; }
+  #transport button[aria-pressed="true"] { background: #42665a; border-color: #f6ca6f; }
+  #mobileNav { position: absolute; z-index: 5; display: flex; align-items: center; gap: 5px; left: 14px; right: 14px; bottom: max(68px, calc(env(safe-area-inset-bottom) + 56px)); }
+  #mobileNav button { min-height: 42px; padding: 4px 9px; background: #142b31e8; color: #f6efcd; border-color: #64807a; }
+  #mobileNav button[aria-pressed="true"] { background: #42665a; border-color: #f6ca6f; }
+  #mobileNav #menuToggle { margin-right: auto; }
+  #mobileNav #menuPrev, #mobileNav #menuNext { min-width: 42px; }
+  #mobileHint { position: absolute; z-index: 3; display: block; left: 14px; right: 14px; bottom: max(117px, calc(env(safe-area-inset-bottom) + 105px)); color: #f6efcd; font-size: 11px; text-align: center; text-shadow: 0 1px 3px #08141c; pointer-events: none; }
+  #mobileKeysWrap { position: absolute; z-index: 4; left: 10px; right: 10px; bottom: max(116px, calc(env(safe-area-inset-bottom) + 104px)); padding: 8px; border-radius: 12px; background: #10252cee; border: 1px solid #64807a; box-shadow: 0 4px 18px #08141c80; }
+  #mobileKeysWrap:not([hidden]) { display: block; }
+  #mobileKeyOptions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+  #mobileKeyOptions label { color: #f6efcd; font-size: 11px; display: flex; align-items: center; gap: 4px; }
+  #mobileKeyOptions select { min-height: 36px; padding: 3px; color: #f6efcd; background: #20343a; border-color: #64807a; }
+  #mobileKeys { position: relative; height: 75px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+  #mobileKeys button { min-height: 0; padding: 0; border-radius: 4px; border: 1px solid #688576; font-size: 11px; }
+  #mobileKeys .white { background: #e8e6c8; color: #17262b; align-self: stretch; display: grid; align-items: end; justify-content: center; padding-bottom: 5px; }
+  #mobileKeys .black { position: absolute; top: 0; width: calc(100% / 7 * .60); height: 47px; z-index: 1; background: #20343a; color: #f6efcd; transform: translateX(-50%); }
+  #mobileKeys button[aria-pressed="false"] { opacity: .53; }
+  #mobileKeys button.root { border: 2px solid #f6ca6f; }
+  #right, #foot { position: absolute; z-index: 3; left: 12px; right: 12px; top: max(135px, calc(env(safe-area-inset-top) + 125px)); bottom: max(117px, calc(env(safe-area-inset-bottom) + 105px)); margin: 0; display: none; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  #right { background: #14272feb; border-radius: 12px; box-shadow: 0 8px 25px #08141c80; padding: 0 8px; border: 1px solid #64807a; touch-action: pan-y; }
+  #right details { display: none; margin: 0; border: 0; border-radius: 0; background: transparent; }
+  #right details.active { display: block; }
+  #right details > div { padding: 0 4px 6px; }
+  #right summary { color: #f6ca6f; padding: 9px 5px; min-height: 40px; }
+  #right td.n { color: #f6efcd; }
+  #right td.v { color: #b8c8b6; }
+  #right input, #right select, #right button { color: #f6efcd; }
+  #right select, #right button, #foot select, #foot button { background: #20343a; border-color: #64807a; }
+  #right option, #foot option, #mobileKeyOptions option, #pieceSelect option { background: #20343a; color: #f6efcd; }
+  #right option:checked, #foot option:checked, #mobileKeyOptions option:checked, #pieceSelect option:checked { background: #42665a; color: #f6efcd; }
+  #right #scale button { min-width: 38px; width: 2.5em; }
+  #right #scale button[aria-pressed="true"] { background: #36554d; }
+  #foot { background: #14272feb; border: 1px solid #64807a; border-radius: 12px; padding: 12px; color: #f6efcd; }
+  #foot .settings { display: grid; gap: 8px; margin: 0 0 12px; }
+  #foot .settings label { justify-content: space-between; }
+  #foot button, #foot select { color: #f6efcd; }
+  body[data-menu]:not([data-menu="-1"]) #mobileHint { display: none; }
+  body[data-menu="0"] #right, body[data-menu="1"] #right, body[data-menu="2"] #right, body[data-menu="3"] #right, body[data-menu="4"] #right, body[data-menu="5"] #right, body[data-menu="6"] #right, body[data-menu="7"] #foot { display: block; }
+  #msg { position: absolute; z-index: 6; left: 14px; right: 14px; bottom: max(116px, calc(env(safe-area-inset-bottom) + 104px)); margin: 0; color: #f6efcd; text-align: center; text-shadow: 0 1px 3px #08141c; pointer-events: none; }
+  body.keyboard-open #mobileHint, body.keyboard-open #msg { display: none; }
+  body.keyboard-open #right, body.keyboard-open #foot { bottom: max(250px, calc(env(safe-area-inset-bottom) + 238px)); }
+}
+@media (max-width: 360px) {
+  header { left: 8px; right: 8px; gap: 5px; }
+  header h1 { font-size: 16px; }
+  #transport { left: 8px; right: 8px; gap: 5px; }
+}
+@media (max-width: 740px) and (max-height: 740px) {
+  #right, #foot { top: 112px; bottom: 108px; }
+  #right summary { min-height: 32px; padding: 5px; }
+  #right td { padding: 0; }
+  #right input[type="range"] { min-height: 28px; }
+  #right select, #right button { min-height: 32px; }
+  #right #scale button { min-width: 34px; width: 2.3em; min-height: 32px; margin: 1px; }
+  #right #scale { padding: 1px 0; }
+}
 </style>
 </head>
 <body>
 <div id="page">
 <main>
-<h1>AMB-1</h1>
-<p id="sub">A generative ambient garden</p>
-<hr>
+<header>
+  <div><h1>GRDN-1</h1><p id="sub">A generative ambient garden · Powered by AMB-1</p></div>
+  <label id="mobilePiece"><span class="sr">Piece</span><select id="pieceSelect" aria-label="Piece"></select></label>
+  <button id="theme" type="button" aria-label="Change theme">Theme</button>
+</header>
 
-<div class="bar">
+<div class="bar" id="transport" aria-label="Playback">
   <span id="keyLine"></span>
-</div>
-<div class="bar">
   <button id="go">Begin</button>
   <button id="play" hidden>Rest</button>
   <button id="freeze" aria-pressed="false">Freeze</button>
   <button id="next">Next chord</button>
-  <label for="colour">Pad</label> <select id="colour"><option value="0">Rhodes</option><option value="1">Voices</option></select>
-  <span role="group" aria-labelledby="octName">
-    <span id="octName">Bells octave</span> <button id="octDn" aria-label="Bells an octave down">&minus;</button>
-    <span id="octVal">0</span> <button id="octUp" aria-label="Bells an octave up">+</button></span>
 </div>
+<nav id="mobileNav" aria-label="Garden menus">
+  <button id="menuToggle" aria-expanded="false">Menus</button>
+  <button id="menuPrev" aria-label="Previous menu">‹</button>
+  <button id="menuNext" aria-label="Next menu">›</button>
+  <button id="keyboardToggle" aria-expanded="false" aria-controls="mobileKeysWrap">Keys</button>
+</nav>
+<div id="mobileHint">Swipe left or right for menus</div>
+<section id="mobileKeysWrap" aria-label="Keyboard and scale" hidden>
+  <div id="mobileKeyOptions"><label>Root <select id="mobileRoot" aria-label="Keyboard root"></select></label><label>Mode <select id="mobileMode" aria-label="Keyboard mode"></select></label></div>
+  <div id="mobileKeys" role="group" aria-label="One octave keyboard"></div>
+</section>
 
 <div id="wrap">
   <div id="left">
     <div id="stage">
-      <nav id="tracks" aria-label="Pieces"><p class="cap" aria-hidden="true">Pieces</p></nav>
+      <nav id="tracks" aria-label="Pieces"><p class="cap">Pieces</p></nav>
       <div id="display">
-        <canvas id="ring" role="img" aria-label="The garden: the scale as a ring of twelve notes, the bell loops around it, the pulse below."></canvas>
-        <p id="msg" role="status"></p>
+        <div id="sceneLabel" aria-hidden="true"><span id="scenePiece"></span><span id="sceneStatus">Ready to grow</span></div>
+        <div id="sceneChord" aria-hidden="true"></div>
+        <canvas id="ring" width="240" height="240" role="img" aria-label="A pixel garden with flowers, a pond, and a changing sky."></canvas>
       </div>
     </div>
+    <p id="msg" role="status"></p>
   </div>
-  <div id="right"></div>
+  <div id="right" aria-label="Garden controls"></div>
 </div>
 
 <!-- what changes by itself (the chord, the piece, growing or resting), for a screen reader: polite, a few words -->
 <div id="announce" class="sr" aria-live="polite" aria-atomic="true"></div>
 </main>
-<hr>
-<footer id="foot">Click a note on the ring, or its button under Key, to add it to the scale or take it out. Each piece keeps its settings in this browser.
-  <button id="reset">Reset this piece</button> <label><input type="checkbox" id="awake"> Keep screen on</label><br>
-  After Brian Eno, <i>Ambient 1: Music for Airports</i> (1978). The same engine runs on the M-VAVE FM-1.</footer>
+<footer id="foot">
+  <div class="settings">
+    <label for="sleep">Sleep timer <select id="sleep"><option value="0">Off</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="120">2 hours</option></select></label>
+    <label><input type="checkbox" id="awake"> Keep screen on</label>
+    <button id="reset">Reset this piece</button>
+  </div>
+  Each piece keeps its settings in this browser. The sound engine is AMB-1, after Brian Eno’s <i>Ambient 1: Music for Airports</i> (1978).
+</footer>
 </div>
 
 <script>
@@ -114,6 +218,10 @@ const P = { PAD: 0, BELLS: 1, BASS: 2, PULSE: 3, DENSITY: 4, EVOLVE: 5, DRIFT: 6
             BASSOCT: 23, GLIDE: 24, FIFTH: 25, SWING: 26, HATS: 27 };
 const NLOOP = 4, LOOP_MAX = 29;
 const STORE = "eno-app-1";
+const THEMES = ["dark", "light", "dusk"];
+const MENUS = ["Main", "Pad", "Bells", "Bass", "Pulse", "Space", "Key", "Setup"];
+let mobileMenu = -1, keyboardOpen = false;
+const isMobile = () => matchMedia("(max-width: 740px)").matches;
 // the layers, as the FM-1's pages: [parameter, its name there]
 const GROUPS = [
   ["Garden", [[P.EVOLVE, "Evolve"], [P.MOTION, "Motion"], [P.DRIFT, "Drift"]]],
@@ -159,7 +267,11 @@ function cstr(ptr) {
 }
 async function loadWasm() {
   if (typeof AMB_WASM !== "undefined") wasmBytes = Uint8Array.from(atob(AMB_WASM), (c) => c.charCodeAt(0)).buffer;
-  else wasmBytes = await (await fetch("amb.wasm")).arrayBuffer();
+  else {
+    const response = await fetch("amb.wasm");
+    if (!response.ok) throw new Error(`Could not load the sound engine (${response.status}).`);
+    wasmBytes = await response.arrayBuffer();
+  }
   const stub = new Proxy({}, { get: () => () => 0 });
   const { instance } = await WebAssembly.instantiate(wasmBytes.slice(0), { env: stub, wasi_snapshot_preview1: stub });
   W = instance.exports;
@@ -172,7 +284,7 @@ const note = (n) => cstr(W.app_note_name(n));
 const pieceName = (i) => cstr(W.app_piece_name(i));
 
 // ------------------------------------------------------------------ what is kept (per piece)
-let S = null;            // { piece, slots: [{par, pool}], tune, gain, awake }
+let S = null;            // { piece, slots: [{par, pool}], tune, gain, awake, theme }
 function recipe(i) {
   return { par: Array.from({ length: W.app_nparams() }, (_, p) => W.app_piece_par(i, p)), pool: W.app_piece_pool(i) };
 }
@@ -189,7 +301,7 @@ function loadStore() {
       return s;
     }
   } catch { /* none, or unreadable: the recipes */ }
-  return { piece: 0, slots: Array.from({ length: W.app_npieces() }, (_, i) => recipe(i)), tune: 0, gain: 2400, awake: false };
+  return { piece: 0, slots: Array.from({ length: W.app_npieces() }, (_, i) => recipe(i)), tune: 0, gain: 2400, awake: false, theme: "dark" };
 }
 let saveT = 0;
 function save() {
@@ -213,7 +325,9 @@ async function begin() {
   go.disabled = true;
   go.textContent = "Starting...";
   try {
+    if (!window.AudioContext && !window.webkitAudioContext) throw new Error("This browser does not support Web Audio.");
     ac = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 44100, latencyHint: "playback" });
+    if (!ac.audioWorklet) throw new Error("This browser does not support AudioWorklet. Try HTTPS or localhost.");
     await ac.audioWorklet.addModule("worklet.js");
     node = new AudioWorkletNode(ac, "amb-app", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
     // iPhone: straight to the speakers, with the audio session set to "playback" and a silent media element
@@ -262,9 +376,12 @@ async function begin() {
     if (S.awake) wake(true);
     if (Math.abs(ac.sampleRate - 44100) > 1) msg(`Audio at ${ac.sampleRate} Hz: the pitch will be off.`);
   } catch (err) {
+    if (ac && ac.state !== "closed") ac.close().catch(() => {});
+    ac = node = null; ready = false; queue = [];
     go.disabled = false;
     go.textContent = "Begin";
     msg("No sound: " + (err && err.message || err));
+    console.error("GRDN-1 audio:", err);
   }
 }
 // A second of silence, looping: a media element playing keeps the page's audio going with the screen locked
@@ -304,10 +421,11 @@ function tell(news) {                                       // what a button did
 function watch() {
   if (!state || !ready) return;
   const name = cstr(W.app_chord_name(state[2], state[4], state[5], state[6], state[7]));
+  $("sceneChord").textContent = name;
   const words = sayChord(name);
   if (words === heard.chord) return;
   heard.chord = words;
-  $("ring").setAttribute("aria-label", `The garden: the chord ${words}, in ${spokenKey()}. The scale as a ring of twelve notes, the bell loops around it, the pulse below.`);
+  $("ring").setAttribute("aria-label", `A pixel garden with flowers, a pond, and a changing sky. The chord is ${words}, in ${spokenKey()}.`);
   clearTimeout(chordT);                                     // at most a chord every 4 s
   chordT = setTimeout(hear, Math.max(0, 4000 - (performance.now() - chordAt)));
 }
@@ -316,11 +434,12 @@ function setPlaying(on) {
   playing = on;
   send({ t: "play", v: on ? 1 : 0 });
   $("play").textContent = on ? "Rest" : "Play";
+  $("sceneStatus").textContent = frozen ? "Frozen" : on ? "Growing" : "Resting";
   if (navigator.mediaSession) navigator.mediaSession.playbackState = on ? "playing" : "paused";
 }
 function mediaSession() {
   if (!navigator.mediaSession || !window.MediaMetadata) return;
-  navigator.mediaSession.metadata = new MediaMetadata({ title: pieceName(S.piece), artist: "AMB-1" });
+  navigator.mediaSession.metadata = new MediaMetadata({ title: pieceName(S.piece), artist: "GRDN-1 · AMB-1" });
   try {
     navigator.mediaSession.setActionHandler("play", () => setPlaying(true));
     navigator.mediaSession.setActionHandler("pause", () => setPlaying(false));
@@ -382,8 +501,16 @@ function choosePiece(i) {
   }
   mediaSession();
   refresh();
+  scrollPiece(true);
   heard.piece = `${pieceName(S.piece)}, ${spokenKey()}`;   // said with the chord it grows, once it has settled
   hear();
+}
+function scrollPiece(smooth) {
+  const selected = $("tracks").querySelector('[aria-current="true"]'), nav = $("tracks");
+  if (selected && matchMedia("(max-width: 740px)").matches) {
+    const left = selected.offsetLeft - nav.offsetLeft;
+    nav.scrollTo({ left: left - (nav.clientWidth - selected.offsetWidth) / 2, behavior: smooth && !calm.matches ? "smooth" : "instant" });
+  }
 }
 function resetPiece() {
   const r = recipe(S.piece);
@@ -394,7 +521,100 @@ function resetPiece() {
   refresh();
 }
 
-// ------------------------------------------------------------------ the controls: plain tables in fieldsets
+function showMenu(index) {
+  mobileMenu = index < 0 ? -1 : (index + MENUS.length) % MENUS.length;
+  document.body.dataset.menu = mobileMenu;
+  $("menuToggle").textContent = mobileMenu < 0 ? "Menus" : MENUS[mobileMenu];
+  $("menuToggle").setAttribute("aria-expanded", String(mobileMenu >= 0));
+  $("right").querySelectorAll("details").forEach((d, i) => {
+    d.classList.toggle("active", i === mobileMenu);
+    d.open = i === mobileMenu;
+  });
+}
+function toggleKeyboard(open) {
+  keyboardOpen = open;
+  if (open && mobileMenu >= 0) showMenu(-1);
+  $("mobileKeysWrap").hidden = !open;
+  $("keyboardToggle").setAttribute("aria-expanded", String(open));
+  $("keyboardToggle").setAttribute("aria-pressed", String(open));
+  document.body.classList.toggle("keyboard-open", open);
+}
+function fillSelect(select, options, value) {
+  select.replaceChildren();
+  options.forEach((text, i) => { const o = document.createElement("option"); o.value = i; o.textContent = text; select.appendChild(o); });
+  select.value = value;
+}
+function mobileControls() {
+  const piece = $("pieceSelect"), root = $("mobileRoot"), mode = $("mobileMode"), keys = $("mobileKeys");
+  if (!piece.children.length) fillSelect(piece, Array.from({ length: W.app_npieces() }, (_, i) => pieceName(i)), S.piece);
+  else piece.value = S.piece;
+  fillSelect(root, Array.from({ length: 12 }, (_, i) => note(i)), par(P.ROOT));
+  const modes = Array.from({ length: W.app_nmodes() }, (_, m) => ptext(P.MODE, m));
+  fillSelect(mode, modeName() === "Custom" ? modes.map((m, i) => i === par(P.MODE) ? m + " (changed)" : m) : modes, par(P.MODE));
+  const focused = keys.contains(document.activeElement) ? document.activeElement.dataset.note : null;
+  keys.replaceChildren();
+  const white = [0, 2, 4, 5, 7, 9, 11], black = [1, 3, 6, 8, 10], ap = poolAbs();
+  const make = (pc, index, dark) => {
+    const b = document.createElement("button"), name = note(pc);
+    b.type = "button"; b.className = dark ? "black" : "white";
+    b.textContent = name; b.dataset.note = pc;
+    if (dark) b.style.left = `${index * 100 / 7}%`;
+    if (pc === par(P.ROOT)) b.classList.add("root");
+    b.setAttribute("aria-label", `${name}${sayNote(name) !== name ? ` (${sayNote(name)})` : ""}`);
+    b.setAttribute("aria-pressed", String(!!(ap & (1 << pc))));
+    b.onclick = () => { toggleNote(pc); };
+    keys.appendChild(b);
+  };
+  white.forEach((pc, i) => make(pc, i, false));
+  black.forEach((pc) => make(pc, { 1: 1, 3: 2, 6: 4, 8: 5, 10: 6 }[pc], true));
+  if (focused !== null) keys.querySelector(`[data-note="${focused}"]`)?.focus();
+}
+function mobileGestures() {
+  let start = null;
+  document.addEventListener("touchstart", (e) => {
+    if (!isMobile() || e.touches.length !== 1 || e.target.closest("button, select, input, summary")) return;
+    start = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  }, { passive: true });
+  document.addEventListener("touchend", (e) => {
+    if (!start || !e.changedTouches.length) return;
+    const dx = e.changedTouches[0].clientX - start.x, dy = e.changedTouches[0].clientY - start.y;
+    start = null;
+    if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+    if (mobileMenu < 0) showMenu(dx < 0 ? 0 : MENUS.length - 1);
+    else showMenu(mobileMenu + (dx < 0 ? 1 : -1));
+  }, { passive: true });
+  document.addEventListener("touchcancel", () => { start = null; }, { passive: true });
+  $("menuToggle").onclick = () => showMenu(mobileMenu < 0 ? 0 : -1);
+  $("menuPrev").onclick = () => showMenu(mobileMenu < 0 ? MENUS.length - 1 : mobileMenu - 1);
+  $("menuNext").onclick = () => showMenu(mobileMenu < 0 ? 0 : mobileMenu + 1);
+  $("keyboardToggle").onclick = () => toggleKeyboard(!keyboardOpen);
+  $("pieceSelect").onchange = (e) => choosePiece(+e.target.value);
+  $("mobileRoot").onchange = (e) => { setPar(P.ROOT, +e.target.value); refresh(); };
+  $("mobileMode").onchange = (e) => { const m = +e.target.value; setPar(P.MODE, m); setPool(W.app_mode_pool(m)); refresh(); };
+  window.addEventListener("resize", () => { if (isMobile()) showMenu(mobileMenu); dirty = true; });
+}
+
+function applyTheme(theme) {
+  S.theme = THEMES.includes(theme) ? theme : "dark";
+  document.documentElement.dataset.theme = S.theme;
+  $("theme").textContent = `Theme: ${S.theme[0].toUpperCase() + S.theme.slice(1)}`;
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue("--paper").trim();
+}
+let sleepAt = 0, sleepT = 0;
+function setSleep(minutes) {
+  clearTimeout(sleepT);
+  sleepAt = minutes ? Date.now() + minutes * 60000 : 0;
+  $("sleep").value = minutes;
+  if (sleepAt) {
+    sleepT = setTimeout(() => {
+      sleepAt = 0; $("sleep").value = "0";
+      setPlaying(false); msg("Sleep timer finished. The garden is resting.");
+    }, minutes * 60000);
+  }
+  if (minutes) msg(`The garden will rest in ${minutes < 60 ? `${minutes} minutes` : `${minutes / 60} hour${minutes > 60 ? "s" : ""}`}.`);
+}
+
+// ------------------------------------------------------------------ the controls
 function rangeRow(p, label) {
   const tr = document.createElement("tr");
   tr.innerHTML = `<td class="n"><label for="p${p}">${label || pname(p)}</label></td><td><input type="range" id="p${p}" min="${plo(p)}" max="${phi(p)}" step="1"></td><td class="v" id="p${p}-v"></td>`;
@@ -414,17 +634,42 @@ function rangeRow(p, label) {
 }
 function build() {
   const right = $("right");
-  right.innerHTML = "";
-  for (const [name, ps] of GROUPS) {
-    const fs = document.createElement("fieldset"), t = document.createElement("table");
-    fs.innerHTML = `<legend>${name}</legend>`;
+  const open = new Set(Array.from(right.querySelectorAll("details")).filter((d) => d.open).map((d) => d.dataset.group));
+  const initial = !right.children.length;
+  right.replaceChildren();
+  for (const [index, [name, ps]] of GROUPS.entries()) {
+    const fs = document.createElement("details"), t = document.createElement("table"), content = document.createElement("div");
+    fs.dataset.group = name;
+    fs.open = isMobile() ? index === mobileMenu : initial ? true : open.has(name);
+    fs.innerHTML = `<summary>${name}</summary>`;
+    fs.querySelector("summary").onclick = (e) => { if (isMobile()) { e.preventDefault(); showMenu(-1); } };
     ps.forEach(([p, label]) => t.appendChild(rangeRow(p, label)));
-    fs.appendChild(t);
+    if (index === 1) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = '<td class="n"><label for="colour">Colour</label></td><td colspan="2"><select id="colour"><option value="0">Rhodes</option><option value="1">Voices</option></select></td>';
+      tr.querySelector("select").value = par(P.PADTONE);
+      tr.querySelector("select").onchange = (e) => { setPar(P.PADTONE, +e.target.value); };
+      t.appendChild(tr);
+    }
+    if (index === 2) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = '<td class="n" id="octName">Octave</td><td colspan="2"><span role="group" aria-labelledby="octName"><button id="octDn" aria-label="Bells an octave down">&minus;</button> <span id="octVal"></span> <button id="octUp" aria-label="Bells an octave up">+</button></span></td>';
+      tr.querySelector("#octVal").textContent = ptext(P.BOCT, par(P.BOCT));
+      const oct = (d) => { setPar(P.BOCT, par(P.BOCT) + d); tr.querySelector("#octVal").textContent = ptext(P.BOCT, par(P.BOCT)); msg(`Bells octave ${ptext(P.BOCT, par(P.BOCT))}`); };
+      tr.querySelector("#octDn").onclick = () => oct(-1);
+      tr.querySelector("#octUp").onclick = () => oct(1);
+      t.appendChild(tr);
+    }
+    content.appendChild(t);
+    fs.appendChild(content);
     right.appendChild(fs);
   }
   // the key: root, mode, the scale's notes, tempo, tune, volume
-  const fs = document.createElement("fieldset"), t = document.createElement("table");
-  fs.innerHTML = `<legend>Key</legend>`;
+  const fs = document.createElement("details"), t = document.createElement("table"), content = document.createElement("div");
+  fs.dataset.group = "Key";
+  fs.open = isMobile() ? mobileMenu === 6 : initial ? true : open.has("Key");
+  fs.innerHTML = `<summary>Key</summary>`;
+  fs.querySelector("summary").onclick = (e) => { if (isMobile()) { e.preventDefault(); showMenu(-1); } };
   const sel = (label, id, opts, value, on) => {
     const tr = document.createElement("tr");
     tr.innerHTML = `<td class="n"><label for="${id}">${label}</label></td><td colspan="2"><select id="${id}"></select></td>`;
@@ -463,7 +708,8 @@ function build() {
   volText();
   vol.oninput = () => { S.gain = +vol.value; send({ t: "gain", v: S.gain }); volText(); save(); };
   t.appendChild(vr);
-  fs.appendChild(t);
+  content.appendChild(t);
+  fs.appendChild(content);
   right.appendChild(fs);
 }
 const keyLine = () => `${note(par(P.ROOT))} ${modeName()}, ${par(P.TEMPO)} bpm`;
@@ -484,130 +730,166 @@ function buildTracks() {
   });
 }
 function refresh() {
+  const active = document.activeElement && $("right").contains(document.activeElement) ? document.activeElement.id : "";
   buildTracks();
   $("keyLine").textContent = keyLine();
-  $("colour").value = par(P.PADTONE);
-  $("octVal").textContent = ptext(P.BOCT, par(P.BOCT));
+  $("scenePiece").textContent = pieceName(S.piece);
+  $("sceneStatus").textContent = frozen ? "Frozen" : !ready ? "Ready to grow" : playing ? "Growing" : "Resting";
   $("reset").textContent = `Reset ${pieceName(S.piece)}`;
   delete $("reset").dataset.armed;
   build();
+  if (active && $(active) && !isMobile()) $(active).focus();
+  mobileControls();
+  if (isMobile()) showMenu(mobileMenu);
   dirty = true;
 }
 
-// ------------------------------------------------------------------ the ring, in the cover's colours
-let state = null, drumPat = [0, 0, 0], dirty = true;
+// ------------------------------------------------------------------ the pixel garden
+let state = null, drumPat = [0, 0, 0], dirty = true, artScale = 1, artOffset = 0;
 const cv = $("ring"), g = cv.getContext("2d");
-const C = { paper: "#f6eeb5", g1: "#d0dc92", g2: "#c2ce7f", g3: "#9cb16f", river: "#85c3c1", river2: "#549995", ink: "#1d1b02" };
-const FONT = '"Helvetica Neue", Helvetica, Arial, sans-serif';
-let geom = null;
-function size() {
-  const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1;
-  cv.width = Math.round(r.width * d);
-  cv.height = Math.round(r.height * d);
-  geom = { d, w: cv.width, h: cv.height, cx: cv.width / 2, cy: cv.width / 2, R: cv.width * 0.47 };
-  dirty = true;
+g.imageSmoothingEnabled = false;
+const SKY = ["#0c1f2b", "#5b3f58", "#4890a7", "#c26a52"], SKY_LINE = ["#16343e", "#916074", "#7ebbb8", "#ed9e6f"];
+const HILL = ["#1c433b", "#58454c", "#557b53", "#5e394e"], LAND = ["#285336", "#71513e", "#4d7541", "#463846"];
+const GRASS = ["#45703e", "#a37949", "#89a04f", "#b55f41"], WATER = ["#183e51", "#406572", "#2a7b93", "#464c6c"];
+const SUN = ["#f6ca6f", "#ffe695", "#ff9b7a", "#dbb29d"], PETAL = ["#f68f7d", "#f6ca6f", "#a7c98c", "#9abee5"];
+const GOLD = "#f6ca6f", FROST = "#92cdda", LEAF = "#74ab5a", STEM = "#55914e", INK = "#08141c";
+const STARS = [[18,19],[42,42],[64,15],[83,34],[101,20],[132,44],[152,15],[174,31],[195,13],[219,40],[32,63],[186,58],[222,68]];
+const started = performance.now();
+function mix(a, b, t) {
+  const n = (s, i) => parseInt(s.slice(i, i + 2), 16);
+  return `rgb(${[1,3,5].map((i) => Math.round(n(a,i) + (n(b,i)-n(a,i))*t)).join(",")})`;
 }
-const at = (r, i, n) => { const a = (i / n) * Math.PI * 2; return [geom.cx + Math.sin(a) * r, geom.cy - Math.cos(a) * r]; };
-function disc(x, y, r, c) { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
-function ring(x, y, r, c, lw) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke(); }
+function rect(x, y, w, h, c) {
+  g.fillStyle = c;
+  if (isMobile()) {
+    const x0 = Math.round(x * artScale), y0 = Math.round(y * artScale + artOffset);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.fillRect(x0, y0, Math.round((x + w) * artScale) - x0, Math.round((y + h) * artScale + artOffset) - y0);
+    g.setTransform(artScale, 0, 0, artScale, 0, artOffset);
+  } else g.fillRect(Math.round(x), Math.round(y), w, h);
+}
+function flower(x, base, height, level, seed, frame) {
+  const top = base - height, leaf = base - Math.floor(height / 2), spread = level > .55 ? 7 : level > .2 ? 5 : 3;
+  const sway = frame % 2;
+  for (let y = base - 4; y >= top + 4; y -= 4) rect(x - 2 + ((Math.floor(y / 8) + seed) & 1), y, 4, 4, STEM);
+  rect(x - 10, leaf, 8, 4, LEAF); rect(x + 2, leaf - 4, 8, 4, LEAF);
+  rect(x - 14, base - 8, 8, 4, STEM); rect(x + 6, base - 12, 8, 4, STEM);
+  if (level < .02) { rect(x - 3, top - 3, 6, 6, GOLD); rect(x - 1, top - 5, 2, 2, LEAF); return; }
+  for (let i = 0; i < 4; i++) {
+    const px = x + (i === 0 ? -spread - 5 : i === 1 ? spread - 3 : -4);
+    const py = top + (i < 2 ? -4 : i === 2 ? -spread - 5 : spread - 3);
+    const c = frozen ? FROST : PETAL[((state ? state[4 + i] : i) + par(P.ROOT)) & 3];
+    rect(px + sway, py, 8, 8, c);
+  }
+  rect(x - 3 + sway, top - 3, 6, 6, frozen ? FROST : GOLD);
+  if (level > .72) rect(x - 1 + sway, top - 1, 2, 2, "#ffefb1");
+}
 function draw() {
-  if (!geom || !W) return;
-  const { cx, cy, R, w, h, d } = geom, st = state;
-  g.clearRect(0, 0, w, h);
-  const on = st ? st[0] > 0 : false, fr = st ? st[1] > 0 : false;
-  // the way to the next chord: a river round the outside
-  ring(cx, cy, R * 0.985, C.g1, 2 * d);
-  if (st && !fr && st[12] > 0) {
-    g.strokeStyle = C.river2; g.lineWidth = 2 * d;
-    g.beginPath(); g.arc(cx, cy, R * 0.985, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * st[12]); g.stroke();
+  if (!W) return;
+  if (isMobile()) {
+    const bounds = cv.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 3);
+    const w = Math.max(1, Math.round(bounds.width * d)), h = Math.max(1, Math.round(bounds.height * d));
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    artScale = w / 240;
+    artOffset = Math.max(0, h - 240 * artScale) * .62;
+    g.setTransform(artScale, 0, 0, artScale, 0, artOffset);
+  } else {
+    if (cv.width !== 240 || cv.height !== 240) { cv.width = cv.height = 240; }
+    artScale = 1; artOffset = 0;
+    g.setTransform(1, 0, 0, 1, 0, 0);
   }
-  if (fr) ring(cx, cy, R * 0.94, C.river, 3 * d);
-  // the four bell loops: steps, notes, playheads
-  const LR = [0.56, 0.665, 0.77, 0.875];
-  for (let l = 0; l < NLOOP; l++) {
-    const len = W.app_loop_len(l), r = R * LR[l], pos = st ? st[17 + l] : -1, glow = st ? st[21 + l] : 0;
-    for (let s = 0; s < len; s++) {
-      const [x, y] = at(r, s, len), has = st ? st[32 + l * LOOP_MAX + s] >= 0 : false;
-      if (has) disc(x, y, R * 0.02, s === pos && on && glow > 0.2 ? C.river2 : C.river);
-      else disc(x, y, R * 0.006, C.g3);
-    }
-    if (on && pos >= 0) { const [x, y] = at(r, pos, len); ring(x, y, R * 0.03, C.ink, 1 * d); }
+  const skyShift = -Math.ceil(artOffset / artScale);
+  const st = state, frame = Math.floor((performance.now() - started) / 50), phase = Math.floor((performance.now() - started) / 1000) % 240;
+  const stage = Math.floor(phase / 60), next = (stage + 1) % 4, blend = (phase % 60) / 60;
+  const sky = mix(SKY[stage], SKY[next], blend), skyLine = mix(SKY_LINE[stage], SKY_LINE[next], blend);
+  const hill = mix(HILL[stage], HILL[next], blend), land = mix(LAND[stage], LAND[next], blend);
+  const grass = mix(GRASS[stage], GRASS[next], blend), water = mix(WATER[stage], WATER[next], blend);
+  rect(0, skyShift, 240, 240 - skyShift + (isMobile() ? 240 : 0), sky); rect(0, isMobile() ? skyShift : 0, 240, 1, skyLine);
+  for (let i = 0; i < STARS.length; i++) {
+    const twinkle = (Math.floor(frame / 9) + i * 5) % 7, stars = phase < 60 ? 5 - Math.floor(phase / 15) : phase >= 150 ? Math.floor((phase - 150) / 6) + 1 : 0;
+    if (twinkle < stars) rect(STARS[i][0], Math.max(skyShift + 35, STARS[i][1] + skyShift), twinkle === 0 ? 3 : 2, 2, twinkle < 2 ? GOLD : FROST);
   }
-  // the scale: twelve notes, C at the top; in the scale green, the chord deep green, the root circled
-  const ap = poolAbs(), root = par(P.ROOT);
-  let chord = 0;
-  if (st) for (let i = 0; i < 4; i++) chord |= 1 << (st[4 + i] % 12);
-  g.textAlign = "center"; g.textBaseline = "middle";
-  g.font = `${Math.round(R * 0.05)}px ${FONT}`;
-  for (let i = 0; i < 12; i++) {
-    const [x, y] = at(R * 0.38, i, 12), inS = (ap >> i) & 1, ch = (chord >> i) & 1, rr = R * 0.062;
-    if (inS) disc(x, y, rr, ch ? C.g3 : C.g2);
-    if (i === root) ring(x, y, rr + 3 * d, C.ink, 1 * d);
-    else if (!inS) ring(x, y, rr * 0.8, C.g3, 1 * d);
-    g.fillStyle = C.ink;
-    g.fillText(note(i), x, y + 0.5 * d);
+  if (phase < 180) {
+    const x = phase < 60 ? 20 + phase * 2 : phase < 120 ? 140 + phase - 60 : 200 + Math.floor((phase - 120) / 2);
+    const y = Math.max(skyShift + 40, (phase < 60 ? 86 - phase : phase < 120 ? 26 : 26 + phase - 120) + skyShift);
+    rect(x - 6, y - 6, 12, 12, SUN[stage]); rect(x - 3, y - 9, 6, 18, SUN[stage]); rect(x - 9, y - 3, 18, 6, SUN[stage]);
+  } else {
+    rect(207, 40 + skyShift, 8, 8, FROST); rect(211, 36 + skyShift, 8, 8, sky);
   }
-  // the chord's name in the middle
   if (st) {
-    g.fillStyle = C.ink;
-    g.font = `300 ${Math.round(R * 0.13)}px ${FONT}`;
-    g.fillText(cstr(W.app_chord_name(st[2], st[4], st[5], st[6], st[7])), cx, cy);
+    const progressY = isMobile() ? skyShift + 72 : 55;
+    rect(10, progressY, 60, 3, mix(sky, FROST, .4));
+    if (!frozen && st[12] > 0) rect(11, progressY, Math.round(Math.max(0, Math.min(1, st[12])) * 58), 3, GOLD);
   }
-  // below: the three pulse rings
-  const by = w + (h - w) * 0.45, pr = Math.min(R * 0.1, (h - w) * 0.36);
-  for (let k = 0; k < 3; k++) {
-    const n = W.app_drum_n(k), x0 = w / 2 + (k - 1) * pr * 2.8, pos = st ? st[25 + k] : -1, rest = st && st[31] > 0;
-    for (let s = 0; s < n; s++) {
-      const a = (s / n) * Math.PI * 2, x = x0 + Math.sin(a) * pr, y = by - Math.cos(a) * pr, hit = (drumPat[k] >> s) & 1, now = on && s === pos;
-      if (hit) disc(x, y, R * (now ? 0.022 : 0.015), rest ? C.g1 : now ? C.ink : C.g3);   /* resting: faded */
-      else disc(x, y, R * (now ? 0.01 : 0.005), now ? C.ink : C.g3);
-    }
+  rect(0, 150, 240, 62, hill); rect(12, 143, 48, 10, hill); rect(60, 136, 54, 17, hill);
+  rect(114, 143, 57, 10, hill); rect(171, 137, 50, 16, hill); rect(221, 147, 19, 6, hill);
+  rect(0, 158, 240, isMobile() ? 240 : 82, land); rect(0, 158, 240, 4, grass);
+  for (let x = 8; x < 240; x += 24) rect(x, 164 + (Math.floor(x / 24) % 2) * 5, 4, 2, grass);
+  for (let x = 5; x < 240; x += 19) rect(x + Math.floor(x / 19) % 3, 176 + (Math.floor(x / 19) % 5) * 11, 2, 1, mix(land, INK, .25));
+  for (let x = 13; x < 240; x += 31) rect(x, 183 + (Math.floor(x / 31) % 4) * 13, 1, 1, mix(land, FROST, .12));
+  const bell = st ? Math.max(st[21], st[22], st[23], st[24]) : 0, pulse = st ? Math.max(st[28], st[29], st[30]) : 0;
+  const level = [st ? st[13] * par(P.PAD) / 100 : 0, bell * par(P.BELLS) / 100, st ? st[14] * par(P.BASS) / 100 : 0, pulse * par(P.PULSE) / 100].map((v) => Math.max(0, Math.min(1, v)));
+  flower(37, 173, 23 + Math.round(level[3] * 18), level[3], 3, frame);
+  flower(72, 171, 38 + Math.round(level[1] * 28), level[1], 0, frame);
+  flower(121, 178, 42 + Math.round(level[0] * 34), level[0], 1, frame);
+  flower(176, 173, 32 + Math.round(level[2] * 30), level[2], 2, frame);
+  flower(207, 176, 24 + Math.round(level[3] * 18), level[3], 2, frame);
+  if (st) for (let i = 0; i < NLOOP; i++) if (st[21 + i] > .12) {
+    const x = 22 + (Math.floor(frame / 3) * (i + 2) + st[17 + i] * 13) % 196, y = 26 + (i * 17 + Math.floor(frame / 9)) % 44;
+    rect(x, y, 3, 3, frozen ? FROST : GOLD);
+    if (st[21 + i] > .55) rect(x - 3, y + 1, 2, 1, FROST);
+  }
+  rect(84, 161, 72, 18, water); rect(94, 157, 53, 6, water);
+  rect(91, 164, 18, 2, mix(water, FROST, .62));
+  const wave = Math.floor(frame / 12) % 4;
+  rect(119 + wave * 6, 171, 16, 2, mix(water, FROST, .62));
+  rect(100, 166, 16, 4, LEAF); rect(104, 164, 8, 2, LEAF); rect(110, 166, 3, 3, water);
+  rect(134, 172, 12, 4, LEAF); rect(137, 170, 6, 2, LEAF); rect(141, 172, 3, 3, water);
+  if (level[3] > .08) {
+    const beat = Math.floor(frame / 6), x = 196 + (beat % 4) * 4;
+    rect(x, 165, 2, 2, frozen ? FROST : GOLD); rect(x - 4, 170, 2, 2, LEAF);
   }
 }
-// the playheads move with the music; with reduced motion asked for, the ring is redrawn every 2 s instead
 const calm = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
 let moving = false, drawnAt = 0;
 function tick(t) {
-  if (dirty || (moving && (!calm.matches || t - drawnAt >= 2000))) { dirty = moving = false; drawnAt = t; draw(); }
+  if (dirty || (t - drawnAt >= (calm.matches ? 2000 : 100))) { dirty = moving = false; drawnAt = t; draw(); }
   requestAnimationFrame(tick);
 }
-cv.addEventListener("click", (e) => {
-  if (!geom) return;
-  const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * geom.d, y = (e.clientY - r.top) * geom.d;
-  let best = -1, bd = geom.R * 0.13;
-  for (let i = 0; i < 12; i++) {
-    const [nx, ny] = at(geom.R * 0.38, i, 12), dist = Math.hypot(nx - x, ny - y);
-    if (dist < bd) { bd = dist; best = i; }
-  }
-  if (best >= 0) toggleNote(best);
-});
 
 // ------------------------------------------------------------------ start
 (async function main() {
-  await loadWasm();
+  try { await loadWasm(); } catch (err) {
+    $("go").disabled = true;
+    msg("Could not start the garden: " + (err && err.message || err));
+    console.error("GRDN-1 engine:", err);
+    return;
+  }
   S = loadStore();
   if (typeof S.gain !== "number") S.gain = 2400;
+  if (!Number.isInteger(S.piece) || S.piece < 0 || S.piece >= W.app_npieces()) S.piece = 0;
+  applyTheme(S.theme);
   refresh();
-  size();
-  new ResizeObserver(size).observe(cv);
+  scrollPiece(false);
+  mobileGestures();
+  showMenu(-1);
   requestAnimationFrame(tick);
   $("go").onclick = begin;
   $("play").onclick = () => setPlaying(!playing);
+  $("theme").onclick = () => { applyTheme(THEMES[(THEMES.indexOf(S.theme) + 1) % THEMES.length]); save(); };
+  $("sleep").onchange = (e) => setSleep(+e.target.value);
   $("freeze").onclick = (e) => {
     if (!ready) return;
     frozen = !frozen;
     send({ t: "freeze", v: frozen ? 1 : 0 });
     e.currentTarget.setAttribute("aria-pressed", frozen ? "true" : "false");
+    $("sceneStatus").textContent = frozen ? "Frozen" : playing ? "Growing" : "Resting";
     tell(frozen ? "Frozen: the chord holds, the reverb rings on" : "Thawed");
   };
   $("next").onclick = () => {
     send({ t: "next" });
     if (ready) tell(playing ? "Next chord, on the bar" : "Next chord");
   };
-  $("colour").onchange = (e) => { setPar(P.PADTONE, +e.target.value); refresh(); };
-  const oct = (d) => { setPar(P.BOCT, par(P.BOCT) + d); refresh(); msg(`Bells octave ${ptext(P.BOCT, par(P.BOCT))}`); };
-  $("octDn").onclick = () => oct(-1);
-  $("octUp").onclick = () => oct(1);
   $("awake").checked = !!S.awake;
   $("awake").onchange = (e) => { S.awake = e.target.checked; wake(S.awake); save(); };
   $("reset").onclick = (e) => {
@@ -617,6 +899,8 @@ cv.addEventListener("click", (e) => {
     b.textContent = "Click again to reset";
     msg(`Press again to put ${pieceName(S.piece)} back to its recipe.`);
   };
+  if ("serviceWorker" in navigator && location.protocol !== "file:" && typeof AMB_WASM === "undefined")
+    navigator.serviceWorker.register("sw.js").catch((err) => console.warn("GRDN-1 offline cache:", err));
 })();
 </script>
 </body>
