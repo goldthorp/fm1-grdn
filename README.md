@@ -63,8 +63,13 @@ python3 base/tools/fm1_install.py app/build/grdn-1.fwsc # install it over USB
 browser (the emulator); `web/app/build.sh` builds the engine alone into a standalone web app for phone and desktop.
 It includes the pixel garden, sixteen pieces, touch controls, themes and a sleep timer. It stores settings in
 the browser and can be installed where the browser supports web apps; it does not connect to a physical FM-1.
-On phones the artwork fills the screen without page scrolling: choose a piece from the top dropdown, swipe
-left or right for the instrument menus, and use **Keys** to show a one-octave keyboard with root and mode selectors.
+On phones the artwork fills the screen and changes with each piece. Swipe left or right to change pieces,
+or use the top dropdown. Tap the artwork or **Edit** to open the scrollable accordion: Scale and notes come
+first, followed by Main, Pad, Bells, Bass, Pulse, Space and Setup. **Next** closes the current section and
+opens the next; manually opened sections can stay open together. **Keys** is a quick keyboard toggle.
+On Android, the app uses a media-backed audio route when available to keep playing with the screen locked;
+closing the tab or app can still stop playback. This depends on the browser and OS, and physical phone
+lock-screen behavior should be checked on the device.
 
 ## Credits
 

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-const CACHE = "grdn-1-web-v7";
+const CACHE = "grdn-1-web-v8";
 const FILES = ["./", "index.html", "worklet.js", "amb.wasm", "manifest.webmanifest", "icon.svg", "icon.png"];
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)));

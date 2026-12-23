@@ -54,6 +54,12 @@ canvas { display: block; width: 100%; aspect-ratio: 1; image-rendering: pixelate
 #sceneLabel { position: absolute; top: 8px; left: 10px; right: 10px; display: flex; justify-content: space-between; gap: 8px; color: #f6efcd; font-size: 13px; font-weight: 700; pointer-events: none; text-shadow: 1px 1px #0c1f2b, -1px -1px #0c1f2b; }
 #sceneStatus { color: #f6ca6f; }
 #sceneChord { position: absolute; top: 14%; left: 4%; color: #f6efcd; font: 700 18px/1.1 system-ui, sans-serif; text-shadow: 0 1px 3px #08141c; pointer-events: none; }
+#chordHud { position: absolute; top: 13%; left: 4%; display: grid; gap: 6px; padding: 5px 7px; border-radius: 6px; background: #101b20ed; border: 1px solid #64807a; pointer-events: none; }
+#chordHud #sceneChord { position: static; font: 700 18px/1.1 system-ui, sans-serif; color: #f6efcd; text-shadow: none; }
+#chordProgress { width: 92px; height: 7px; border: 1px solid #8ca9a0; background: #20343a; border-radius: 3px; overflow: hidden; }
+#chordProgress span { display: block; width: 0; height: 100%; background: #f6ca6f; }
+#editor { display: none; }
+#mobileNav #menuToggle { min-width: 72px; }
 #mobilePiece, #mobileNav, #mobileKeysWrap, #mobileHint { display: none; }
 #msg { min-height: 1.4em; margin: 4px 0 0; color: var(--muted); }
 details { background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin: 0 0 10px; }
@@ -92,7 +98,9 @@ td.v { width: 4.3em; text-align: right; font-variant-numeric: tabular-nums; colo
   #sceneLabel { top: max(70px, calc(env(safe-area-inset-top) + 60px)); left: 18px; right: 18px; font-size: 12px; text-shadow: 0 1px 3px #08141c; }
   #scenePiece { display: none; }
   #sceneStatus { color: #f6ca6f; }
-  #sceneChord { top: max(92px, calc(env(safe-area-inset-top) + 82px)); left: 18px; font-size: 25px; }
+  #chordHud { top: max(92px, calc(env(safe-area-inset-top) + 82px)); left: 18px; gap: 5px; padding: 5px 8px; }
+  #chordHud #sceneChord { font-size: 23px; }
+  #chordProgress { width: 108px; }
   #transport { position: absolute; z-index: 5; bottom: max(12px, env(safe-area-inset-bottom)); left: 12px; right: 12px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; margin: 0; padding: 0; background: none; }
   #transport button { min-width: 0; font-size: 13px; padding: 6px 3px; background: #142b31eb; color: #f6efcd; border-color: #64807a; box-shadow: 0 3px 12px #08141c80; }
   #transport #go, #transport #play { background: #f6ca6f; color: #132124; border-color: #f6ca6f; }
@@ -103,6 +111,30 @@ td.v { width: 4.3em; text-align: right; font-variant-numeric: tabular-nums; colo
   #mobileNav #menuToggle { margin-right: auto; }
   #mobileNav #menuPrev, #mobileNav #menuNext { min-width: 42px; }
   #mobileHint { position: absolute; z-index: 3; display: block; left: 14px; right: 14px; bottom: max(117px, calc(env(safe-area-inset-bottom) + 105px)); color: #f6efcd; font-size: 11px; text-align: center; text-shadow: 0 1px 3px #08141c; pointer-events: none; }
+  #editor { position: absolute; z-index: 6; inset: max(72px, calc(env(safe-area-inset-top) + 60px)) 10px max(72px, calc(env(safe-area-inset-bottom) + 60px)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; border: 1px solid #64807a; border-radius: 14px; background: #14272ff5; color: #f6efcd; padding: 8px; box-shadow: 0 8px 25px #08141c; }
+  #editor:not([hidden]) { display: block; }
+  #editor header { position: sticky; inset: auto; display: flex; justify-content: space-between; padding: 4px 4px 8px; background: #14272f; z-index: 1; }
+  #editor header h2 { font-size: 18px; margin: 0; }
+  #editor header button { min-height: 36px; padding: 3px 10px; }
+  #editor details { display: block; margin: 0 0 7px; border: 1px solid #42605d; background: #17262b; border-radius: 8px; }
+  #editor summary { color: #f6ca6f; min-height: 42px; padding: 9px 10px; }
+  #editor .editor-content { padding: 0 10px 8px; }
+  #editor .editor-row { display: grid; gap: 3px; padding: 5px 0 8px; border-bottom: 1px solid #30484b; }
+  #editor .editor-row:last-of-type { border-bottom: 0; }
+  #editor .editor-label { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 700; }
+  #editor .editor-value { color: #f6ca6f; font-weight: 400; }
+  #editor .editor-help { margin: 0; color: #b8c8b6; font-size: 12px; line-height: 1.35; }
+  #editor input[type="range"] { min-height: 32px; }
+  #editor select, #editor button { background: #20343a; color: #f6efcd; border-color: #64807a; }
+  #editor .editor-next { display: block; width: 100%; margin-top: 8px; min-height: 36px; }
+  #editor .editor-notes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 6px 0; }
+  #editor .editor-notes button { padding: 4px 0; min-height: 36px; }
+  #editor .editor-notes button[aria-pressed="true"] { background: #36554d; border-color: #f6ca6f; }
+  #editor .editor-notes button.root { border: 2px solid #f6ca6f; }
+  #editor .editor-setting { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 0; }
+  #editor .editor-setting select { width: auto; }
+  #editor .editor-setting button { min-height: 36px; }
+  body.editing #mobileHint, body.editing #mobileNav, body.editing #mobileKeysWrap { display: none !important; }
   #mobileKeysWrap { position: absolute; z-index: 4; left: 10px; right: 10px; bottom: max(116px, calc(env(safe-area-inset-bottom) + 104px)); padding: 8px; border-radius: 12px; background: #10252cee; border: 1px solid #64807a; box-shadow: 0 4px 18px #08141c80; }
   #mobileKeysWrap:not([hidden]) { display: block; }
   #mobileKeyOptions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
@@ -170,16 +202,20 @@ td.v { width: 4.3em; text-align: right; font-variant-numeric: tabular-nums; colo
   <button id="freeze" aria-pressed="false">Freeze</button>
   <button id="next">Next chord</button>
 </div>
-<nav id="mobileNav" aria-label="Garden menus">
-  <button id="menuToggle" aria-expanded="false">Menus</button>
-  <button id="menuPrev" aria-label="Previous menu">‹</button>
-  <button id="menuNext" aria-label="Next menu">›</button>
+<nav id="mobileNav" aria-label="Piece controls">
+  <button id="menuToggle" aria-expanded="false" aria-controls="editor">Edit</button>
+  <button id="menuPrev" aria-label="Previous piece">‹</button>
+  <button id="menuNext" aria-label="Next piece">›</button>
   <button id="keyboardToggle" aria-expanded="false" aria-controls="mobileKeysWrap">Keys</button>
 </nav>
-<div id="mobileHint">Swipe left or right for menus</div>
+<div id="mobileHint">Swipe to change piece · Tap to edit</div>
 <section id="mobileKeysWrap" aria-label="Keyboard and scale" hidden>
   <div id="mobileKeyOptions"><label>Root <select id="mobileRoot" aria-label="Keyboard root"></select></label><label>Mode <select id="mobileMode" aria-label="Keyboard mode"></select></label></div>
   <div id="mobileKeys" role="group" aria-label="One octave keyboard"></div>
+</section>
+<section id="editor" aria-label="Edit piece" hidden>
+  <header><h2 id="editorTitle">Edit piece</h2><button id="editorClose" aria-label="Close editor">Close</button></header>
+  <div id="editorSections"></div>
 </section>
 
 <div id="wrap">
@@ -188,7 +224,7 @@ td.v { width: 4.3em; text-align: right; font-variant-numeric: tabular-nums; colo
       <nav id="tracks" aria-label="Pieces"><p class="cap">Pieces</p></nav>
       <div id="display">
         <div id="sceneLabel" aria-hidden="true"><span id="scenePiece"></span><span id="sceneStatus">Ready to grow</span></div>
-        <div id="sceneChord" aria-hidden="true"></div>
+        <div id="chordHud"><div id="sceneChord" aria-hidden="true">—</div><div id="chordProgress" role="progressbar" aria-label="Next chord" aria-valuemin="0" aria-valuemax="100"><span></span></div></div>
         <canvas id="ring" width="240" height="240" role="img" aria-label="A pixel garden with flowers, a pond, and a changing sky."></canvas>
       </div>
     </div>
@@ -220,7 +256,7 @@ const NLOOP = 4, LOOP_MAX = 29;
 const STORE = "eno-app-1";
 const THEMES = ["dark", "light", "dusk"];
 const MENUS = ["Main", "Pad", "Bells", "Bass", "Pulse", "Space", "Key", "Setup"];
-let mobileMenu = -1, keyboardOpen = false;
+let mobileMenu = -1, keyboardOpen = false, editorOpen = false;
 const isMobile = () => matchMedia("(max-width: 740px)").matches;
 // the layers, as the FM-1's pages: [parameter, its name there]
 const GROUPS = [
@@ -237,6 +273,45 @@ const TIP = { [P.DENSITY]: "notes per bell loop", [P.EVOLVE]: "how often things 
               [P.BTONE]: "round to metallic", [P.MOTION]: "how far it drifts and swells", [P.BASSOCT]: "the bass an octave down or up",
               [P.GLIDE]: "how slowly the bass slides to its note", [P.FIFTH]: "how often the bass leans on the fifth",
               [P.SWING]: "the off sixteenths late", [P.HATS]: "dark and long to bright and crisp" };
+const PARAM_HELP = {
+  [P.TEMPO]: "Tempo goes from 30 to 120. You can also hold HOME and turn SELECT from any page.",
+  [P.EVOLVE]: "Evolve sets how restless the garden is. At 0, the loops repeat exactly. Turn it up, and now and then a bell note changes or moves as its loop comes round, the pulse patterns turn and gain or lose a hit, and the layers take rests.",
+  [P.MOTION]: "Motion sets how far the tide swings, and how much the pitch, pan, vowel and echo wander. At 0, the echo stays put, with one head left and one right.",
+  [P.DRIFT]: "Drift sets how long a chord lasts before the pad moves on, from 20 seconds to 5 minutes, each time a little more or less. Press EDIT to move on now.",
+  [P.PAD]: "Level sets the pad's volume.",
+  [P.SWELL]: "Swell sets how long the voices breathe, from a few seconds to about half a minute.",
+  [P.BRIGHT]: 'Bright opens the pad\'s filter and brightens the Rhodes. With Voices, it also moves the vowel from "oo" to "eh".',
+  [P.PADTONE]: "Colour picks Rhodes or Voices. Each piece keeps its own.",
+  [P.BELLS]: "Level sets the bells' volume.",
+  [P.DENSITY]: "Density sets how many notes each loop holds, from none at 0 to five at the top. You'll hear the change as each loop comes round.",
+  [P.BTONE]: "Tone goes from round and softly struck to a long metallic clang.",
+  [P.BOCT]: "Octave moves the bells up to two octaves down or up. OCT− and OCT+ do the same.",
+  [P.BASS]: "Level sets the bass's volume.",
+  [P.BASSOCT]: "Octave puts the bass one octave down, at home, or one octave up.",
+  [P.GLIDE]: "Glide sets how slowly the bass slides to its next note, from a quick step to over a second.",
+  [P.FIFTH]: "Fifth sets how often the bass leans on the fifth, halfway through a chord.",
+  [P.PULSE]: "Level sets the pulse's volume.",
+  [P.HITS]: "Hits sets how many beats the three rings play. At 0, there's no pulse.",
+  [P.SWING]: "Swing pushes the off sixteenths later, from straight (50%) to a heavy lilt (75%).",
+  [P.HATS]: "Hats goes from dark and long to bright and crisp.",
+  [P.ECHO]: "Echo sets how much goes to the echoes.",
+  [P.ETIME]: "Echo time sets the tape loop's length: a dotted quarter, a half, a dotted half, or 1, 2 or 4 bars. At slow tempos, it's shortened to fit the loop's 5.6 seconds. The second head repeats at three quarters of that. With Motion up, it moves between two thirds, five eighths, a half and three eighths.",
+  [P.REVERB]: "Reverb sets how much goes to the plate.",
+  [P.SIZE]: "Size sets how long the plate rings, from a room to a long hall, and how many times the echo comes back.",
+  [P.ROOT]: "Root sets the key's root note, and the scale moves with it.",
+  [P.TUNE]: "Tune fine-tunes GRDN-1 by up to 50 cents either way.",
+  [P.MODE]: "Mode picks Ionian, Dorian, Phrygian, Lydian, Mixolydian, Aeolian, or pentatonic major or minor. It loads the mode's scale. Once you change the scale with the keys, it's Custom."
+};
+const EDIT_SECTIONS = [
+  ["Scale", []],
+  ["Main", [[P.TEMPO, "Tempo"], [P.EVOLVE, "Evolve"], [P.MOTION, "Motion"], [P.DRIFT, "Drift"]]],
+  ["Pad", [[P.PAD, "Level"], [P.SWELL, "Swell"], [P.BRIGHT, "Bright"], [P.PADTONE, "Colour"]]],
+  ["Bells", [[P.BELLS, "Level"], [P.DENSITY, "Density"], [P.BTONE, "Tone"], [P.BOCT, "Octave"]]],
+  ["Bass", [[P.BASS, "Level"], [P.BASSOCT, "Octave"], [P.GLIDE, "Glide"], [P.FIFTH, "Fifth"]]],
+  ["Pulse", [[P.PULSE, "Level"], [P.HITS, "Hits"], [P.SWING, "Swing"], [P.HATS, "Hats"]]],
+  ["Space", [[P.ECHO, "Echo"], [P.ETIME, "Echo time"], [P.REVERB, "Reverb"], [P.SIZE, "Size"]]],
+  ["Setup", [[P.TUNE, "Tune"]]]
+];
 const $ = (id) => document.getElementById(id);
 // names in words, as the FM-1's screen reader says them (ui.c CHORD_Q, firmware/words.tsv)
 const SPOKEN_NOTE = { "C#": "C sharp", "Eb": "E flat", "F#": "F sharp", "Ab": "A flat", "Bb": "B flat" };
@@ -312,7 +387,7 @@ const cur = () => S.slots[S.piece];
 const par = (p) => (p === P.TUNE ? S.tune : cur().par[p]);
 
 // ------------------------------------------------------------------ the audio
-let ac = null, node = null, queue = [], ready = false, playing = true, frozen = false;
+let ac = null, node = null, queue = [], ready = false, playing = true, frozen = false, mediaAudio = null;
 function send(m) { if (ready) node.port.postMessage(m); else queue.push(m); }
 function sendAll() {
   for (let p = 0; p < W.app_nparams(); p++) send({ t: "set", p, v: par(p) });
@@ -320,6 +395,11 @@ function sendAll() {
   send({ t: "pool", v: cur().pool });
 }
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isAndroid = /Android/i.test(navigator.userAgent);
+function resumeMedia() {
+  if (mediaAudio && mediaAudio.paused) mediaAudio.play().catch((err) => console.warn("GRDN-1 media playback:", err));
+  if (silent && silent.paused) silent.play().catch((err) => console.warn("GRDN-1 keep-alive:", err));
+}
 async function begin() {
   const go = $("go");
   go.disabled = true;
@@ -327,6 +407,9 @@ async function begin() {
   try {
     if (!window.AudioContext && !window.webkitAudioContext) throw new Error("This browser does not support Web Audio.");
     ac = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 44100, latencyHint: "playback" });
+    if (navigator.audioSession) {
+      try { navigator.audioSession.type = "playback"; } catch (err) { console.warn("GRDN-1 audio session:", err); }
+    }
     if (!ac.audioWorklet) throw new Error("This browser does not support AudioWorklet. Try HTTPS or localhost.");
     await ac.audioWorklet.addModule("worklet.js");
     node = new AudioWorkletNode(ac, "amb-app", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
@@ -336,21 +419,22 @@ async function begin() {
     // path's buffer holds. ?stream goes the old way, ?direct leaves out the silent element (to compare).
     const opt = (k) => new RegExp("[?&]" + k + "\\b").test(location.search);
     let routed = false;
-    if (isIOS && opt("stream") && ac.createMediaStreamDestination) {
+    if ((isIOS && opt("stream") || isAndroid && !opt("direct")) && ac.createMediaStreamDestination) {
       try {
         const dest = ac.createMediaStreamDestination(), el = new Audio();
         node.connect(dest);
         el.srcObject = dest.stream;
         el.setAttribute("playsinline", "");
         await el.play();
+        mediaAudio = el;
         routed = true;
-      } catch { routed = false; }
+      } catch (err) {
+        node.disconnect();
+        console.warn("GRDN-1 media route unavailable:", err);
+      }
     }
     if (!routed) node.connect(ac.destination);
-    if (isIOS && !routed) {
-      try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch { /* older iOS */ }
-      if (!opt("direct")) keepAlive();
-    }
+    if ((isIOS || isAndroid) && !routed && !opt("direct")) keepAlive();
     const readyP = new Promise((res) => {
       node.port.onmessage = (e) => {
         const m = e.data;
@@ -377,6 +461,7 @@ async function begin() {
     if (Math.abs(ac.sampleRate - 44100) > 1) msg(`Audio at ${ac.sampleRate} Hz: the pitch will be off.`);
   } catch (err) {
     if (ac && ac.state !== "closed") ac.close().catch(() => {});
+    if (mediaAudio) { mediaAudio.pause(); mediaAudio = null; }
     ac = node = null; ready = false; queue = [];
     go.disabled = false;
     go.textContent = "Begin";
@@ -393,10 +478,10 @@ function keepAlive() {
   w(0, "RIFF"); v.setUint32(4, 36 + 2 * n, true); w(8, "WAVEfmt "); v.setUint32(16, 16, true);
   v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 16000, true);
   v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, 2 * n, true);
-  silent = new Audio(URL.createObjectURL(new Blob([b], { type: "audio/wav" })));
+  if (!silent) silent = new Audio(URL.createObjectURL(new Blob([b], { type: "audio/wav" })));
   silent.loop = true;
   silent.setAttribute("playsinline", "");
-  silent.play().catch(() => { /* refused: plays only while the page is on screen */ });
+  silent.play().catch((err) => console.warn("GRDN-1 keep-alive:", err));
 }
 // what is announced: the piece (on a change), growing or resting, frozen or not, and the chord each time the garden
 // moves on. Gathered for a moment and said together, so a new piece (and the chord it grows) is one message;
@@ -422,10 +507,14 @@ function watch() {
   if (!state || !ready) return;
   const name = cstr(W.app_chord_name(state[2], state[4], state[5], state[6], state[7]));
   $("sceneChord").textContent = name;
+  const progress = Math.max(0, Math.min(100, Math.round(state[12] * 100)));
+  $("chordProgress").firstElementChild.style.width = `${frozen ? 0 : progress}%`;
+  $("chordProgress").setAttribute("aria-label", frozen ? "Chord held" : `Next chord ${progress}%`);
+  $("chordProgress").setAttribute("aria-valuenow", String(frozen ? 0 : progress));
   const words = sayChord(name);
   if (words === heard.chord) return;
   heard.chord = words;
-  $("ring").setAttribute("aria-label", `A pixel garden with flowers, a pond, and a changing sky. The chord is ${words}, in ${spokenKey()}.`);
+  $("ring").setAttribute("aria-label", `${isMobile() && S.piece ? `The ${pieceName(S.piece)} pixel scene` : "A pixel garden with flowers, a pond, and a changing sky"}. The chord is ${words}, in ${spokenKey()}.`);
   clearTimeout(chordT);                                     // at most a chord every 4 s
   chordT = setTimeout(hear, Math.max(0, 4000 - (performance.now() - chordAt)));
 }
@@ -436,13 +525,17 @@ function setPlaying(on) {
   $("play").textContent = on ? "Rest" : "Play";
   $("sceneStatus").textContent = frozen ? "Frozen" : on ? "Growing" : "Resting";
   if (navigator.mediaSession) navigator.mediaSession.playbackState = on ? "playing" : "paused";
+  if (on && ready) resumeMedia();
 }
 function mediaSession() {
   if (!navigator.mediaSession || !window.MediaMetadata) return;
-  navigator.mediaSession.metadata = new MediaMetadata({ title: pieceName(S.piece), artist: "GRDN-1 · AMB-1" });
+  navigator.mediaSession.metadata = new MediaMetadata({ title: pieceName(S.piece), artist: "GRDN-1 · AMB-1", artwork: [{ src: new URL("icon.png", location.href).href, sizes: "192x192", type: "image/png" }] });
   try {
     navigator.mediaSession.setActionHandler("play", () => setPlaying(true));
     navigator.mediaSession.setActionHandler("pause", () => setPlaying(false));
+    navigator.mediaSession.setActionHandler("stop", () => setPlaying(false));
+    navigator.mediaSession.setActionHandler("previoustrack", () => choosePiece((S.piece + W.app_npieces() - 1) % W.app_npieces()));
+    navigator.mediaSession.setActionHandler("nexttrack", () => choosePiece((S.piece + 1) % W.app_npieces()));
   } catch { /* not every action exists everywhere */ }
 }
 let lock = null;
@@ -456,8 +549,8 @@ document.addEventListener("visibilitychange", () => {
   send({ t: "vis", v: document.visibilityState === "visible" });   // hidden: the worklet stops sending the state
   if (document.visibilityState === "visible") {
     if (S && S.awake && !lock) wake(true);
-    if (ac && ac.state !== "running" && playing) ac.resume();
-    if (silent && silent.paused) silent.play().catch(() => {});   // after a call or another app's audio
+    if (ac && ac.state !== "running" && playing) ac.resume().catch((err) => console.warn("GRDN-1 audio resume:", err));
+    if (playing) resumeMedia();
   }
 });
 
@@ -492,6 +585,7 @@ function toggleNote(pc) {
   if (focused >= 0) $("scale").children[focused].focus();   // the table is rebuilt: the focus stays on the note
 }
 function choosePiece(i) {
+  i = (i + W.app_npieces()) % W.app_npieces();
   if (i !== S.piece) {
     S.piece = i;
     sendAll();
@@ -505,6 +599,7 @@ function choosePiece(i) {
   heard.piece = `${pieceName(S.piece)}, ${spokenKey()}`;   // said with the chord it grows, once it has settled
   hear();
 }
+function stepPiece(direction) { choosePiece(S.piece + direction); }
 function scrollPiece(smooth) {
   const selected = $("tracks").querySelector('[aria-current="true"]'), nav = $("tracks");
   if (selected && matchMedia("(max-width: 740px)").matches) {
@@ -524,7 +619,7 @@ function resetPiece() {
 function showMenu(index) {
   mobileMenu = index < 0 ? -1 : (index + MENUS.length) % MENUS.length;
   document.body.dataset.menu = mobileMenu;
-  $("menuToggle").textContent = mobileMenu < 0 ? "Menus" : MENUS[mobileMenu];
+  $("menuToggle").textContent = "Edit";
   $("menuToggle").setAttribute("aria-expanded", String(mobileMenu >= 0));
   $("right").querySelectorAll("details").forEach((d, i) => {
     d.classList.toggle("active", i === mobileMenu);
@@ -533,11 +628,116 @@ function showMenu(index) {
 }
 function toggleKeyboard(open) {
   keyboardOpen = open;
-  if (open && mobileMenu >= 0) showMenu(-1);
+  if (open) toggleEditor(false);
   $("mobileKeysWrap").hidden = !open;
   $("keyboardToggle").setAttribute("aria-expanded", String(open));
   $("keyboardToggle").setAttribute("aria-pressed", String(open));
   document.body.classList.toggle("keyboard-open", open);
+}
+function toggleEditor(open) {
+  editorOpen = open && isMobile();
+  $("editor").hidden = !editorOpen;
+  $("menuToggle").setAttribute("aria-expanded", String(editorOpen));
+  document.body.classList.toggle("editing", editorOpen);
+  if (editorOpen) {
+    toggleKeyboard(false);
+    if (!$("editorSections").children.length) buildEditor();
+    $("editorTitle").textContent = `Edit ${pieceName(S.piece)}`;
+    const first = $("editorSections").querySelector("details");
+    if (first && !Array.from($("editorSections").querySelectorAll("details")).some((d) => d.open)) first.open = true;
+    $("editorClose").focus();
+  }
+}
+function editorSelect(label, options, value, on, p) {
+  const row = document.createElement("div");
+  row.className = "editor-row";
+  const title = document.createElement("label"); title.className = "editor-label"; title.textContent = label;
+  const select = document.createElement("select"); select.id = `edit-${p}`;
+  title.htmlFor = select.id;
+  fillSelect(select, options, value);
+  select.onchange = () => on(+select.value);
+  row.append(title, select);
+  if (PARAM_HELP[p]) {
+    const help = document.createElement("p"); help.className = "editor-help"; help.textContent = PARAM_HELP[p]; row.appendChild(help);
+  }
+  return row;
+}
+function editorRange(p, label) {
+  const row = document.createElement("div"); row.className = "editor-row";
+  const title = document.createElement("label"); title.className = "editor-label"; title.htmlFor = `edit-p${p}`; title.textContent = label;
+  const value = document.createElement("span"); value.className = "editor-value"; title.appendChild(value);
+  const input = document.createElement("input"); input.type = "range"; input.id = `edit-p${p}`; input.min = plo(p); input.max = phi(p); input.step = 1; input.value = par(p);
+  const sync = () => { value.textContent = ptext(p, par(p)); input.value = par(p); input.setAttribute("aria-valuetext", value.textContent); };
+  sync();
+  input.oninput = () => { setPar(p, +input.value); sync(); };
+  const help = document.createElement("p"); help.className = "editor-help"; help.textContent = PARAM_HELP[p] || "";
+  row.append(title, input, help);
+  return row;
+}
+function editorNotes() {
+  const notes = document.createElement("div"); notes.className = "editor-notes"; notes.setAttribute("role", "group"); notes.setAttribute("aria-label", "Scale notes");
+  const pool = poolAbs();
+  for (let pc = 0; pc < 12; pc++) {
+    const button = document.createElement("button"), name = note(pc);
+    button.textContent = name; button.dataset.note = pc; button.id = `edit-note-${pc}`; button.type = "button";
+    button.setAttribute("aria-label", sayNote(name)); button.setAttribute("aria-pressed", String(!!(pool & (1 << pc))));
+    if (pc === par(P.ROOT)) button.className = "root";
+    button.onclick = () => { toggleNote(pc); };
+    notes.appendChild(button);
+  }
+  return notes;
+}
+function editorScale(content) {
+  const modes = Array.from({ length: W.app_nmodes() }, (_, m) => ptext(P.MODE, m));
+  content.appendChild(editorSelect("Root", Array.from({ length: 12 }, (_, i) => note(i)), par(P.ROOT), (v) => { setPar(P.ROOT, v); refresh(); }, P.ROOT));
+  content.appendChild(editorSelect("Mode", modeName() === "Custom" ? modes.map((m, i) => i === par(P.MODE) ? m + " (changed)" : m) : modes, par(P.MODE), (m) => { setPar(P.MODE, m); setPool(W.app_mode_pool(m)); refresh(); }, P.MODE));
+  const notes = editorNotes(); content.appendChild(notes);
+  const help = document.createElement("p"); help.className = "editor-help"; help.textContent = "The keys are the scale, and they light up for the notes in it. Press a key to add its note or take it out. Every octave of a note is the same key. The root always stays, and the scale keeps at least three notes."; content.appendChild(help);
+}
+function editorSetup(content) {
+  const setting = (name, make) => {
+    const row = document.createElement("div"); row.className = "editor-setting"; const label = document.createElement("label"); label.textContent = name;
+    const control = make(); label.htmlFor = control.id; row.append(label, control); content.appendChild(row); return control;
+  };
+  const volume = setting("Volume", () => {
+    const input = document.createElement("input"); input.type = "range"; input.id = "edit-volume"; input.min = 0; input.max = 4096; input.step = 16; input.value = S.gain;
+    input.oninput = () => { S.gain = +input.value; send({ t: "gain", v: S.gain }); save(); }; return input;
+  });
+  volume.setAttribute("aria-label", "Volume");
+  const help = document.createElement("p"); help.className = "editor-help"; help.textContent = "MASTER sets the volume."; content.appendChild(help);
+  setting("Sleep timer", () => {
+    const select = document.createElement("select"); select.id = "edit-sleep"; fillSelect(select, ["Off", "15 minutes", "30 minutes", "1 hour", "2 hours"], [0, 15, 30, 60, 120].indexOf(+$("sleep").value)); select.querySelectorAll("option").forEach((o, i) => o.value = [0, 15, 30, 60, 120][i]); select.value = $("sleep").value; select.onchange = () => setSleep(+select.value); return select;
+  });
+  setting("Keep screen on", () => {
+    const input = document.createElement("input"); input.type = "checkbox"; input.id = "edit-awake"; input.checked = !!S.awake; input.onchange = () => { S.awake = input.checked; $("awake").checked = input.checked; wake(input.checked); save(); }; return input;
+  });
+  setting("Reset piece", () => {
+    const button = document.createElement("button"); button.id = "edit-reset"; button.textContent = "Reset"; button.onclick = () => { if (button.dataset.armed) { resetPiece(); button.textContent = "Reset"; delete button.dataset.armed; } else { button.dataset.armed = "1"; button.textContent = "Press again to reset"; } }; return button;
+  });
+}
+function buildEditor() {
+  const sections = $("editorSections"), focus = sections.contains(document.activeElement) ? document.activeElement.id : "";
+  const previous = new Map(Array.from(sections.querySelectorAll("details"), (d) => [d.dataset.section, d.open]));
+  sections.replaceChildren();
+  EDIT_SECTIONS.forEach(([name, params], i) => {
+    const section = document.createElement("details"), summary = document.createElement("summary"), content = document.createElement("div");
+    section.dataset.section = name; section.open = previous.has(name) ? previous.get(name) : i === 0; summary.textContent = name; content.className = "editor-content";
+    if (name === "Scale") editorScale(content);
+    else params.forEach(([p, label]) => {
+      if (p === P.PADTONE) content.appendChild(editorSelect(label, ["Rhodes", "Voices"], par(p), (v) => setPar(p, v), p));
+      else content.appendChild(editorRange(p, label));
+    });
+    if (name === "Setup") editorSetup(content);
+    const next = document.createElement("button"); next.className = "editor-next"; next.type = "button";
+    next.textContent = i === EDIT_SECTIONS.length - 1 ? "Done" : `Next: ${EDIT_SECTIONS[i + 1][0]}`;
+    next.onclick = () => {
+      section.open = false;
+      if (i === EDIT_SECTIONS.length - 1) toggleEditor(false);
+      else { const target = sections.children[i + 1]; target.open = true; target.scrollIntoView({ block: "nearest", behavior: calm.matches ? "instant" : "smooth" }); target.querySelector("summary").focus(); }
+    };
+    content.appendChild(next); section.append(summary, content); sections.appendChild(section);
+  });
+  if (focus) { const target = $(focus); if (target) target.focus(); }
 }
 function fillSelect(select, options, value) {
   select.replaceChildren();
@@ -570,9 +770,9 @@ function mobileControls() {
   if (focused !== null) keys.querySelector(`[data-note="${focused}"]`)?.focus();
 }
 function mobileGestures() {
-  let start = null;
+  let start = null, swipeAt = 0;
   document.addEventListener("touchstart", (e) => {
-    if (!isMobile() || e.touches.length !== 1 || e.target.closest("button, select, input, summary")) return;
+    if (!isMobile() || editorOpen || e.touches.length !== 1 || e.target.closest("button, select, input, summary, #editor")) return;
     start = { x: e.touches[0].clientX, y: e.touches[0].clientY };
   }, { passive: true });
   document.addEventListener("touchend", (e) => {
@@ -580,18 +780,23 @@ function mobileGestures() {
     const dx = e.changedTouches[0].clientX - start.x, dy = e.changedTouches[0].clientY - start.y;
     start = null;
     if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
-    if (mobileMenu < 0) showMenu(dx < 0 ? 0 : MENUS.length - 1);
-    else showMenu(mobileMenu + (dx < 0 ? 1 : -1));
+    swipeAt = performance.now();
+    stepPiece(dx < 0 ? 1 : -1);
   }, { passive: true });
   document.addEventListener("touchcancel", () => { start = null; }, { passive: true });
-  $("menuToggle").onclick = () => showMenu(mobileMenu < 0 ? 0 : -1);
-  $("menuPrev").onclick = () => showMenu(mobileMenu < 0 ? MENUS.length - 1 : mobileMenu - 1);
-  $("menuNext").onclick = () => showMenu(mobileMenu < 0 ? 0 : mobileMenu + 1);
+  $("menuToggle").onclick = () => toggleEditor(!editorOpen);
+  $("editorClose").onclick = () => toggleEditor(false);
+  $("menuPrev").onclick = () => stepPiece(-1);
+  $("menuNext").onclick = () => stepPiece(1);
   $("keyboardToggle").onclick = () => toggleKeyboard(!keyboardOpen);
+  $("display").addEventListener("click", (e) => {
+    if (isMobile() && !editorOpen && performance.now() - swipeAt > 400) toggleEditor(true);
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && editorOpen) toggleEditor(false); });
   $("pieceSelect").onchange = (e) => choosePiece(+e.target.value);
   $("mobileRoot").onchange = (e) => { setPar(P.ROOT, +e.target.value); refresh(); };
   $("mobileMode").onchange = (e) => { const m = +e.target.value; setPar(P.MODE, m); setPool(W.app_mode_pool(m)); refresh(); };
-  window.addEventListener("resize", () => { if (isMobile()) showMenu(mobileMenu); dirty = true; });
+  window.addEventListener("resize", () => { if (!isMobile() && editorOpen) toggleEditor(false); dirty = true; });
 }
 
 function applyTheme(theme) {
@@ -735,12 +940,16 @@ function refresh() {
   $("keyLine").textContent = keyLine();
   $("scenePiece").textContent = pieceName(S.piece);
   $("sceneStatus").textContent = frozen ? "Frozen" : !ready ? "Ready to grow" : playing ? "Growing" : "Resting";
+  $("ring").setAttribute("aria-label", isMobile() && S.piece ? `The ${pieceName(S.piece)} pixel scene.` : "A pixel garden with flowers, a pond, and a changing sky.");
   $("reset").textContent = `Reset ${pieceName(S.piece)}`;
   delete $("reset").dataset.armed;
   build();
   if (active && $(active) && !isMobile()) $(active).focus();
   mobileControls();
-  if (isMobile()) showMenu(mobileMenu);
+  if (isMobile()) {
+    $("editorTitle").textContent = `Edit ${pieceName(S.piece)}`;
+    if ($("editorSections").children.length) buildEditor();
+  }
   dirty = true;
 }
 
@@ -754,6 +963,24 @@ const GRASS = ["#45703e", "#a37949", "#89a04f", "#b55f41"], WATER = ["#183e51", 
 const SUN = ["#f6ca6f", "#ffe695", "#ff9b7a", "#dbb29d"], PETAL = ["#f68f7d", "#f6ca6f", "#a7c98c", "#9abee5"];
 const GOLD = "#f6ca6f", FROST = "#92cdda", LEAF = "#74ab5a", STEM = "#55914e", INK = "#08141c";
 const STARS = [[18,19],[42,42],[64,15],[83,34],[101,20],[132,44],[152,15],[174,31],[195,13],[219,40],[32,63],[186,58],[222,68]];
+const PIECE_ART = [
+  { name: "Garden" },
+  { name: "Departures", sky: "#142638", hill: "#304354", land: "#23343d", grass: "#638680", accent: "#f6ca6f" },
+  { name: "Voices", sky: "#30233f", hill: "#503e60", land: "#322c49", grass: "#847a9e", accent: "#e9a9c2" },
+  { name: "Afternoon", sky: "#447f9b", hill: "#657f55", land: "#426d47", grass: "#b3bd73", accent: "#ffdb80" },
+  { name: "Night Bus", sky: "#111e32", hill: "#27384d", land: "#172a35", grass: "#506b75", accent: "#ffb46d" },
+  { name: "Shoreline", sky: "#244a59", hill: "#426d70", land: "#345357", grass: "#8da68c", accent: "#a4e0d4" },
+  { name: "Glass", sky: "#263950", hill: "#526a77", land: "#344956", grass: "#91bdba", accent: "#c7f1ee" },
+  { name: "Tides", sky: "#23384d", hill: "#355d6b", land: "#244451", grass: "#769d9d", accent: "#8ee3db" },
+  { name: "Moonlit", sky: "#172642", hill: "#344765", land: "#253851", grass: "#6e8a9d", accent: "#d8eafa" },
+  { name: "Deep Rest", sky: "#24243f", hill: "#403d61", land: "#2d304b", grass: "#6d7594", accent: "#e6bcde" },
+  { name: "Lullaby", sky: "#382d4c", hill: "#60496e", land: "#3f3554", grass: "#ae83a3", accent: "#f3d18e" },
+  { name: "Soft Rain", sky: "#304753", hill: "#4b6870", land: "#304e57", grass: "#7ba4a0", accent: "#b6e3df" },
+  { name: "Dusk", sky: "#593b58", hill: "#785467", land: "#4b4054", grass: "#b67f82", accent: "#ffc18e" },
+  { name: "Dreamscape", sky: "#302b55", hill: "#645685", land: "#3c3d66", grass: "#a096ce", accent: "#f2b6df" },
+  { name: "Stillwater", sky: "#203e4b", hill: "#416671", land: "#2b515b", grass: "#7eaaa1", accent: "#b3e4db" },
+  { name: "First Light", sky: "#594859", hill: "#8b6b73", land: "#5d5765", grass: "#d1a687", accent: "#ffce84" }
+];
 const started = performance.now();
 function mix(a, b, t) {
   const n = (s, i) => parseInt(s.slice(i, i + 2), 16);
@@ -784,6 +1011,145 @@ function flower(x, base, height, level, seed, frame) {
   rect(x - 3 + sway, top - 3, 6, 6, frozen ? FROST : GOLD);
   if (level > .72) rect(x - 1 + sway, top - 1, 2, 2, "#ffefb1");
 }
+function artBlock(x, y, w, h, c) { rect(x, y, w, h, c); }
+function artMoon(x, y, c, sky) {
+  artBlock(x - 7, y - 4, 14, 8, c); artBlock(x - 4, y - 7, 8, 14, c);
+  artBlock(x + 2, y - 7, 6, 8, sky);
+}
+function artCloud(x, y, c) {
+  artBlock(x - 12, y, 24, 5, c); artBlock(x - 7, y - 4, 15, 7, c); artBlock(x - 2, y - 7, 8, 10, c);
+}
+function artTree(x, y, h, c, trunk) {
+  artBlock(x - 2, y - h, 4, h, trunk); artBlock(x - 11, y - h + 10, 22, 4, trunk);
+  artBlock(x - 16, y - h - 3, 32, 10, c); artBlock(x - 11, y - h - 9, 22, 21, c);
+  artBlock(x - 5, y - h - 14, 10, 30, c);
+}
+function artWindow(x, y, c) {
+  artBlock(x, y, 9, 12, "#172b37"); artBlock(x + 2, y + 2, 5, 7, c);
+  artBlock(x + 4, y + 2, 1, 7, "#172b37"); artBlock(x + 2, y + 5, 5, 1, "#172b37");
+}
+function artNote(x, y, c) {
+  artBlock(x, y, 2, 9, c); artBlock(x + 2, y, 6, 2, c); artBlock(x + 6, y + 2, 2, 4, c);
+  artBlock(x - 3, y + 8, 5, 3, c); artBlock(x + 4, y + 5, 4, 3, c);
+}
+function artWaves(y, c, frame, count = 6) {
+  for (let i = 0; i < count; i++) {
+    const x = (i * 43 + frame % 28) % 240;
+    artBlock(x, y + i % 2 * 4, 21, 2, c); artBlock(x + 5, y + i % 2 * 4 + 2, 12, 1, c);
+  }
+}
+function drawPieceArt(piece, sky, hill, land, grass, accent, frame, level) {
+  const dim = mix(accent, sky, .58), light = mix(accent, "#f6efcd", .3);
+  if (piece === 1) {
+    artBlock(0, 145, 240, 7, hill); artBlock(13, 131, 214, 14, "#263f50");
+    for (let i = 0; i < 7; i++) artWindow(20 + i * 29, 132, i % 3 ? accent : dim);
+    artBlock(58, 121, 100, 3, accent); artBlock(76, 112, 73, 9, "#172b37");
+    artBlock(84, 115, 53, 3, accent); artBlock(104, 103, 2, 9, accent);
+    artBlock(102, 101, 6, 3, accent); artBlock(18, 149, 204, 3, grass);
+    artBlock(12, 160, 6, 40, hill); artBlock(222, 160, 6, 40, hill);
+    for (let i = 0; i < 6; i++) artBlock(30 + i * 34, 166, 2, 2, i === frame % 6 ? light : dim);
+  } else if (piece === 2) {
+    for (let i = 0; i < 4; i++) {
+      const x = 35 + i * 56, y = 144 + (i % 2) * 8;
+      artBlock(x - 8, y - 18, 16, 18, dim); artBlock(x - 5, y - 23, 10, 25, dim);
+      artBlock(x - 5, y - 16, 3, 3, light); artBlock(x + 3, y - 16, 3, 3, light);
+      artBlock(x - 3, y - 8, 6, 3, sky); artBlock(x - 2, y - 7, 4, 1, accent);
+      artBlock(x - 10, y, 20, 18, i % 2 ? accent : grass);
+      artBlock(x - 6, y + 18, 4, 12, dim); artBlock(x + 3, y + 18, 4, 12, dim);
+      if ((frame + i) % 8 < 4) artNote(x + 11, y - 27, accent);
+    }
+  } else if (piece === 3) {
+    artBlock(175, 73, 23, 23, accent); artBlock(170, 79, 33, 11, accent);
+    artBlock(181, 68, 11, 33, accent); artBlock(0, 158, 240, 6, grass);
+    for (let i = 0; i < 6; i++) {
+      const x = 15 + i * 40, y = 165 + i % 2 * 9;
+      artBlock(x, y - 10, 2, 17, grass); artBlock(x - 4, y - 12, 10, 4, accent);
+      artBlock(x - 2, y - 15, 6, 9, accent); artBlock(x, y - 12, 2, 2, "#fff0b2");
+    }
+    artBlock(57, 145, 120, 3, mix(accent, sky, .45));
+  } else if (piece === 4) {
+    artBlock(20, 138, 198, 38, "#394959"); artBlock(16, 143, 206, 23, "#394959");
+    artBlock(24, 140, 190, 4, accent); artBlock(27, 145, 184, 3, "#172b37");
+    for (let i = 0; i < 7; i++) artWindow(31 + i * 24, 148, (frame + i) % 5 ? accent : "#f6efcd");
+    artBlock(24, 168, 190, 3, accent); artBlock(42, 174, 14, 7, "#101b24"); artBlock(181, 174, 14, 7, "#101b24");
+    artBlock(45, 176, 8, 3, grass); artBlock(184, 176, 8, 3, grass);
+    artBlock(9, 151, 4, 9, light); artBlock(224, 151, 4, 9, "#ef7d72");
+    for (let i = 0; i < 5; i++) artBlock((i * 43 + frame % 43) % 240, 185, 18, 2, dim);
+  } else if (piece === 5) {
+    artBlock(0, 155, 240, 85, "#325b66"); artBlock(0, 153, 240, 3, grass);
+    artWaves(165, accent, frame); artWaves(183, dim, frame + 9);
+    artBlock(16, 140, 31, 17, land); artBlock(26, 135, 17, 22, land); artBlock(31, 130, 7, 27, land);
+    artBlock(193, 142, 31, 14, land); artBlock(205, 136, 13, 20, land);
+    artBlock(72, 151, 8, 3, light); artBlock(79, 148, 3, 3, light);
+  } else if (piece === 6) {
+    const pts = [[43,117],[91,96],[147,111],[193,92]];
+    pts.forEach(([x,y], i) => {
+      artBlock(x - 3, y, 7, 52, dim); artBlock(x - 8, y + 8, 17, 34, dim);
+      artBlock(x - 13, y + 16, 27, 17, dim); artBlock(x - 8, y + 19, 17, 10, accent);
+      artBlock(x - 3, y + 8, 6, 34, light); artBlock(x - 10, y + 21, 20, 2, light);
+      artBlock(x - 2, y - 5, 4, 6, accent); artBlock(x - 1, y + 53, 3, 9, grass);
+      if ((frame + i) % 7 < 3) artBlock(x + 15, y + 7, 2, 2, light);
+    });
+    artBlock(0, 170, 240, 4, grass);
+  } else if (piece === 7) {
+    artBlock(0, 145, 240, 95, "#285364");
+    for (let y = 149; y < 210; y += 12) artWaves(y, y % 3 ? accent : dim, frame + y / 3);
+    artMoon(185, 99, light, sky);
+    artBlock(18, 140, 26, 5, grass); artBlock(25, 136, 12, 9, grass);
+  } else if (piece === 8) {
+    artMoon(187, 95, light, sky);
+    artTree(32, 178, 42, grass, "#294153"); artTree(209, 176, 34, grass, "#294153");
+    artBlock(0, 174, 240, 66, land); artBlock(65, 163, 100, 13, hill);
+    artBlock(82, 159, 66, 6, accent); artBlock(101, 155, 28, 4, accent);
+    for (let i = 0; i < 5; i++) artBlock(78 + i * 15, 171, 2, 2, (frame + i) % 5 ? dim : light);
+  } else if (piece === 9) {
+    artMoon(186, 92, accent, sky);
+    artBlock(65, 151, 112, 24, "#594a70"); artBlock(69, 145, 103, 10, accent);
+    artBlock(73, 140, 26, 12, light); artBlock(74, 138, 20, 5, light);
+    artBlock(67, 175, 8, 7, grass); artBlock(166, 175, 8, 7, grass);
+    artBlock(103, 155, 64, 7, dim); artBlock(110, 159, 51, 5, "#8e739e");
+    if (frame % 10 < 5) { artBlock(48, 132, 3, 3, accent); artBlock(42, 124, 3, 3, dim); }
+  } else if (piece === 10) {
+    artBlock(57, 102, 3, 66, grass); artBlock(60, 102, 59, 3, grass); artBlock(117, 105, 3, 22, grass);
+    artBlock(107, 129, 24, 13, accent); artBlock(111, 142, 16, 5, accent); artBlock(116, 147, 6, 3, light);
+    artBlock(81, 115, 3, 47, dim); artBlock(78, 160, 9, 3, dim);
+    artBlock(173, 151, 26, 17, "#574570"); artBlock(169, 158, 34, 10, "#574570");
+    artNote(161, 105, accent); artNote(198, 121, light); artNote(28, 125, accent);
+  } else if (piece === 11) {
+    artCloud(57, 94, "#6e8d99"); artCloud(147, 82, "#849ea8"); artCloud(205, 102, "#6e8d99");
+    for (let i = 0; i < 20; i++) {
+      const x = (i * 31 + 8) % 240, y = 110 + ((i * 17 + frame * 2) % 55);
+      artBlock(x, y, 2, 6, i % 3 ? accent : dim);
+    }
+    artWaves(174, accent, frame); artWaves(192, dim, frame + 13);
+    artBlock(27, 159, 2, 20, grass); artBlock(20, 164, 16, 3, grass);
+  } else if (piece === 12) {
+    artBlock(158, 112, 30, 15, accent); artBlock(165, 105, 16, 29, accent); artBlock(170, 127, 6, 6, sky);
+    artBlock(0, 150, 240, 3, accent); artBlock(0, 156, 240, 3, dim);
+    artTree(31, 177, 38, grass, "#392f44"); artTree(214, 175, 31, grass, "#392f44");
+    artBlock(105, 171, 30, 3, accent); artBlock(112, 174, 16, 2, dim);
+  } else if (piece === 13) {
+    artMoon(185, 94, light, sky);
+    for (let i = 0; i < 4; i++) {
+      const x = 22 + i * 58, y = 145 + (i % 2) * 17 + (frame + i) % 3;
+      artBlock(x, y, 35, 5, grass); artBlock(x + 5, y - 5, 25, 5, grass);
+      artBlock(x + 8, y + 5, 19, 7, dim); artBlock(x + 13, y + 12, 9, 5, dim);
+      artBlock(x + 16, y - 13, 3, 8, accent); artBlock(x + 12, y - 9, 11, 3, accent);
+    }
+    artBlock(64, 186, 88, 3, accent); artBlock(89, 190, 44, 2, dim);
+  } else if (piece === 14) {
+    artMoon(181, 96, light, sky); artBlock(0, 150, 240, 90, "#2c6570");
+    for (let y = 156; y < 205; y += 12) artWaves(y, y % 3 ? accent : dim, frame + y);
+    artBlock(170, 157, 20, 3, light); artBlock(174, 163, 12, 2, light); artBlock(177, 169, 6, 2, light);
+    artBlock(30, 155, 3, 29, grass); artBlock(23, 151, 17, 4, grass); artBlock(25, 147, 13, 4, grass);
+    artBlock(208, 152, 3, 29, grass); artBlock(201, 149, 17, 4, grass);
+  } else if (piece === 15) {
+    artBlock(98, 126, 44, 23, accent); artBlock(107, 116, 26, 42, accent); artBlock(115, 109, 10, 50, accent);
+    artBlock(0, 151, 240, 3, light); artBlock(0, 156, 240, 4, grass);
+    artTree(27, 175, 29, grass, "#544b58"); artTree(214, 175, 26, grass, "#544b58");
+    for (let i = 0; i < 3; i++) { const x = 65 + i * 42; artBlock(x, 111 + i % 2 * 9, 3, 2, light); artBlock(x + 3, 113 + i % 2 * 9, 3, 2, light); }
+  }
+}
 function draw() {
   if (!W) return;
   if (isMobile()) {
@@ -801,25 +1167,21 @@ function draw() {
   const skyShift = -Math.ceil(artOffset / artScale);
   const st = state, frame = Math.floor((performance.now() - started) / 50), phase = Math.floor((performance.now() - started) / 1000) % 240;
   const stage = Math.floor(phase / 60), next = (stage + 1) % 4, blend = (phase % 60) / 60;
-  const sky = mix(SKY[stage], SKY[next], blend), skyLine = mix(SKY_LINE[stage], SKY_LINE[next], blend);
-  const hill = mix(HILL[stage], HILL[next], blend), land = mix(LAND[stage], LAND[next], blend);
-  const grass = mix(GRASS[stage], GRASS[next], blend), water = mix(WATER[stage], WATER[next], blend);
+  const piece = isMobile() ? S.piece : 0, art = PIECE_ART[piece];
+  const sky = art.sky || mix(SKY[stage], SKY[next], blend), skyLine = art.sky ? mix(art.sky, art.accent, .12) : mix(SKY_LINE[stage], SKY_LINE[next], blend);
+  const hill = art.hill || mix(HILL[stage], HILL[next], blend), land = art.land || mix(LAND[stage], LAND[next], blend);
+  const grass = art.grass || mix(GRASS[stage], GRASS[next], blend), water = mix(WATER[stage], WATER[next], blend);
   rect(0, skyShift, 240, 240 - skyShift + (isMobile() ? 240 : 0), sky); rect(0, isMobile() ? skyShift : 0, 240, 1, skyLine);
   for (let i = 0; i < STARS.length; i++) {
     const twinkle = (Math.floor(frame / 9) + i * 5) % 7, stars = phase < 60 ? 5 - Math.floor(phase / 15) : phase >= 150 ? Math.floor((phase - 150) / 6) + 1 : 0;
     if (twinkle < stars) rect(STARS[i][0], Math.max(skyShift + 35, STARS[i][1] + skyShift), twinkle === 0 ? 3 : 2, 2, twinkle < 2 ? GOLD : FROST);
   }
-  if (phase < 180) {
+  if (!piece && phase < 180) {
     const x = phase < 60 ? 20 + phase * 2 : phase < 120 ? 140 + phase - 60 : 200 + Math.floor((phase - 120) / 2);
     const y = Math.max(skyShift + 40, (phase < 60 ? 86 - phase : phase < 120 ? 26 : 26 + phase - 120) + skyShift);
     rect(x - 6, y - 6, 12, 12, SUN[stage]); rect(x - 3, y - 9, 6, 18, SUN[stage]); rect(x - 9, y - 3, 18, 6, SUN[stage]);
-  } else {
+  } else if (!piece) {
     rect(207, 40 + skyShift, 8, 8, FROST); rect(211, 36 + skyShift, 8, 8, sky);
-  }
-  if (st) {
-    const progressY = isMobile() ? skyShift + 72 : 55;
-    rect(10, progressY, 60, 3, mix(sky, FROST, .4));
-    if (!frozen && st[12] > 0) rect(11, progressY, Math.round(Math.max(0, Math.min(1, st[12])) * 58), 3, GOLD);
   }
   rect(0, 150, 240, 62, hill); rect(12, 143, 48, 10, hill); rect(60, 136, 54, 17, hill);
   rect(114, 143, 57, 10, hill); rect(171, 137, 50, 16, hill); rect(221, 147, 19, 6, hill);
@@ -829,22 +1191,26 @@ function draw() {
   for (let x = 13; x < 240; x += 31) rect(x, 183 + (Math.floor(x / 31) % 4) * 13, 1, 1, mix(land, FROST, .12));
   const bell = st ? Math.max(st[21], st[22], st[23], st[24]) : 0, pulse = st ? Math.max(st[28], st[29], st[30]) : 0;
   const level = [st ? st[13] * par(P.PAD) / 100 : 0, bell * par(P.BELLS) / 100, st ? st[14] * par(P.BASS) / 100 : 0, pulse * par(P.PULSE) / 100].map((v) => Math.max(0, Math.min(1, v)));
-  flower(37, 173, 23 + Math.round(level[3] * 18), level[3], 3, frame);
-  flower(72, 171, 38 + Math.round(level[1] * 28), level[1], 0, frame);
-  flower(121, 178, 42 + Math.round(level[0] * 34), level[0], 1, frame);
-  flower(176, 173, 32 + Math.round(level[2] * 30), level[2], 2, frame);
-  flower(207, 176, 24 + Math.round(level[3] * 18), level[3], 2, frame);
+  if (!piece) {
+    flower(37, 173, 23 + Math.round(level[3] * 18), level[3], 3, frame);
+    flower(72, 171, 38 + Math.round(level[1] * 28), level[1], 0, frame);
+    flower(121, 178, 42 + Math.round(level[0] * 34), level[0], 1, frame);
+    flower(176, 173, 32 + Math.round(level[2] * 30), level[2], 2, frame);
+    flower(207, 176, 24 + Math.round(level[3] * 18), level[3], 2, frame);
+  } else drawPieceArt(piece, sky, hill, land, grass, art.accent, frame, level);
   if (st) for (let i = 0; i < NLOOP; i++) if (st[21 + i] > .12) {
     const x = 22 + (Math.floor(frame / 3) * (i + 2) + st[17 + i] * 13) % 196, y = 26 + (i * 17 + Math.floor(frame / 9)) % 44;
     rect(x, y, 3, 3, frozen ? FROST : GOLD);
     if (st[21 + i] > .55) rect(x - 3, y + 1, 2, 1, FROST);
   }
-  rect(84, 161, 72, 18, water); rect(94, 157, 53, 6, water);
-  rect(91, 164, 18, 2, mix(water, FROST, .62));
-  const wave = Math.floor(frame / 12) % 4;
-  rect(119 + wave * 6, 171, 16, 2, mix(water, FROST, .62));
-  rect(100, 166, 16, 4, LEAF); rect(104, 164, 8, 2, LEAF); rect(110, 166, 3, 3, water);
-  rect(134, 172, 12, 4, LEAF); rect(137, 170, 6, 2, LEAF); rect(141, 172, 3, 3, water);
+  if (!piece) {
+    rect(84, 161, 72, 18, water); rect(94, 157, 53, 6, water);
+    rect(91, 164, 18, 2, mix(water, FROST, .62));
+    const wave = Math.floor(frame / 12) % 4;
+    rect(119 + wave * 6, 171, 16, 2, mix(water, FROST, .62));
+    rect(100, 166, 16, 4, LEAF); rect(104, 164, 8, 2, LEAF); rect(110, 166, 3, 3, water);
+    rect(134, 172, 12, 4, LEAF); rect(137, 170, 6, 2, LEAF); rect(141, 172, 3, 3, water);
+  }
   if (level[3] > .08) {
     const beat = Math.floor(frame / 6), x = 196 + (beat % 4) * 4;
     rect(x, 165, 2, 2, frozen ? FROST : GOLD); rect(x - 4, 170, 2, 2, LEAF);
@@ -884,6 +1250,7 @@ function tick(t) {
     send({ t: "freeze", v: frozen ? 1 : 0 });
     e.currentTarget.setAttribute("aria-pressed", frozen ? "true" : "false");
     $("sceneStatus").textContent = frozen ? "Frozen" : playing ? "Growing" : "Resting";
+    if (frozen) { $("chordProgress").firstElementChild.style.width = "0%"; $("chordProgress").setAttribute("aria-label", "Chord held"); }
     tell(frozen ? "Frozen: the chord holds, the reverb rings on" : "Thawed");
   };
   $("next").onclick = () => {
