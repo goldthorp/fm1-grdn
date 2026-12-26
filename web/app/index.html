@@ -518,13 +518,14 @@ function watch() {
   const words = sayChord(name);
   if (words === heard.chord) return;
   heard.chord = words;
-  $("ring").setAttribute("aria-label", `${isMobile() && S.piece ? `The ${pieceName(S.piece)} pixel scene` : "A pixel garden with flowers, a pond, and a changing sky"}. The chord is ${words}, in ${spokenKey()}.`);
+  $("ring").setAttribute("aria-label", `${sceneDescription()}. The chord is ${words}, in ${spokenKey()}.`);
   clearTimeout(chordT);                                     // at most a chord every 4 s
   chordT = setTimeout(hear, Math.max(0, 4000 - (performance.now() - chordAt)));
 }
 function setPlaying(on) {
   if (ready && on !== playing) { tell(on ? "Growing" : "Resting"); }
   playing = on;
+  dirty = true;
   send({ t: "play", v: on ? 1 : 0 });
   $("play").textContent = on ? "Rest" : "Play";
   $("sceneStatus").textContent = frozen ? "Frozen" : on ? "Growing" : "Resting";
@@ -587,6 +588,7 @@ function toggleNote(pc) {
 function choosePiece(i) {
   i = (i + W.app_npieces()) % W.app_npieces();
   if (i !== S.piece) {
+    sceneClocks = {}; duskState = null; marshState = null;
     S.piece = i;
     sendAll();
     send({ t: "seed", v: (Date.now() & 0xffff) });
@@ -977,13 +979,23 @@ function buildTracks() {
     if (i === S.piece) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
   });
 }
+function sceneDescription() {
+  if (S.piece === 9) return "A cat in a cozy nook; he sits up when not playing and sleeps peacefully when the music plays";
+  if (S.piece === 10) return "A baby sleeping in a bedroom, with a crib centered beneath a mobile";
+  if (S.piece === 11) return "A cozy coffee shop overlooking a quiet city at night; a woman stands by the table and occasionally sips her coffee while a man sits and reads";
+  if (S.piece === 12) return "A sunset with trees and birds that fly and perch while the music plays, then settle when it stops";
+  if (S.piece === 13) return "A flower field beneath a blue, purple and pink sky; petals fall and collect on the ground while the music plays";
+  if (S.piece === 14) return "A quiet marsh with reeds, lily pads and frogs that hop while the music plays";
+  if (S.piece === 15) return "A dawn garden with a single flower that grows and blooms while the music plays";
+  return S.piece ? `The ${pieceName(S.piece)} pixel scene` : "A pixel garden with flowers, a pond, and a changing sky";
+}
 function refresh() {
   const active = document.activeElement && $("right").contains(document.activeElement) ? document.activeElement.id : "";
   buildTracks();
   $("keyLine").textContent = keyLine();
   $("scenePiece").textContent = pieceName(S.piece);
   $("sceneStatus").textContent = frozen ? "Frozen" : !ready ? "Ready to grow" : playing ? "Growing" : "Resting";
-  $("ring").setAttribute("aria-label", isMobile() && S.piece ? `The ${pieceName(S.piece)} pixel scene.` : "A pixel garden with flowers, a pond, and a changing sky.");
+  $("ring").setAttribute("aria-label", sceneDescription() + ".");
   $("reset").textContent = `Reset ${pieceName(S.piece)}`;
   delete $("reset").dataset.armed;
   build();
@@ -997,7 +1009,8 @@ function refresh() {
 }
 
 // ------------------------------------------------------------------ the pixel garden
-let state = null, drumPat = [0, 0, 0], dirty = true, artScale = 1, artOffset = 0;
+let state = null, drumPat = [0, 0, 0], dirty = true, artScale = 1, artOffset = 0, tideClock = 0, tideAt = 0, rockClock = 0, rockAt = 0, rainState = null;
+let sceneClocks = {}, duskState = null, marshState = null, dreamState = null;
 const cv = $("ring"), g = cv.getContext("2d");
 g.imageSmoothingEnabled = false;
 const SKY = ["#0c1f2b", "#5b3f58", "#4890a7", "#c26a52"], SKY_LINE = ["#16343e", "#916074", "#7ebbb8", "#ed9e6f"];
@@ -1012,15 +1025,15 @@ const PIECE_ART = [
   { name: "Voices", sky: "#30233f", hill: "#503e60", land: "#322c49", grass: "#847a9e", accent: "#e9a9c2" },
   { name: "Afternoon", sky: "#447f9b", hill: "#657f55", land: "#426d47", grass: "#b3bd73", accent: "#ffdb80" },
   { name: "Night Bus", sky: "#111e32", hill: "#27384d", land: "#172a35", grass: "#506b75", accent: "#ffb46d" },
-  { name: "Shoreline", sky: "#244a59", hill: "#426d70", land: "#345357", grass: "#8da68c", accent: "#a4e0d4" },
+  { name: "Shoreline", sky: "#245d7b", hill: "#667276", land: "#3f7055", grass: "#3e705a", accent: "#d2e9d5" },
   { name: "Glass", sky: "#263950", hill: "#526a77", land: "#344956", grass: "#91bdba", accent: "#c7f1ee" },
-  { name: "Tides", sky: "#23384d", hill: "#355d6b", land: "#244451", grass: "#769d9d", accent: "#8ee3db" },
+  { name: "Tides", sky: "#65a9ce", hill: "#e9c88b", land: "#e9c88b", grass: "#b59864", accent: "#8ee3db" },
   { name: "Moonlit", sky: "#172642", hill: "#344765", land: "#253851", grass: "#6e8a9d", accent: "#d8eafa" },
   { name: "Deep Rest", sky: "#24243f", hill: "#403d61", land: "#2d304b", grass: "#6d7594", accent: "#e6bcde" },
   { name: "Lullaby", sky: "#382d4c", hill: "#60496e", land: "#3f3554", grass: "#ae83a3", accent: "#f3d18e" },
   { name: "Soft Rain", sky: "#304753", hill: "#4b6870", land: "#304e57", grass: "#7ba4a0", accent: "#b6e3df" },
   { name: "Dusk", sky: "#593b58", hill: "#785467", land: "#4b4054", grass: "#b67f82", accent: "#ffc18e" },
-  { name: "Dreamscape", sky: "#302b55", hill: "#645685", land: "#3c3d66", grass: "#a096ce", accent: "#f2b6df" },
+  { name: "Dreamscape", sky: "#426da8", hill: "#769b77", land: "#436e53", grass: "#8eab76", accent: "#f5b5cc" },
   { name: "Stillwater", sky: "#203e4b", hill: "#416671", land: "#2b515b", grass: "#7eaaa1", accent: "#b3e4db" },
   { name: "First Light", sky: "#594859", hill: "#8b6b73", land: "#5d5765", grass: "#d1a687", accent: "#ffce84" }
 ];
@@ -1071,126 +1084,956 @@ function artWindow(x, y, c) {
   artBlock(x, y, 9, 12, "#172b37"); artBlock(x + 2, y + 2, 5, 7, c);
   artBlock(x + 4, y + 2, 1, 7, "#172b37"); artBlock(x + 2, y + 5, 5, 1, "#172b37");
 }
+function artBusWheel(x, y, frame) {
+  artBlock(x - 5, y - 8, 10, 16, "#101827"); artBlock(x - 8, y - 5, 16, 10, "#101827");
+  artBlock(x - 4, y - 5, 8, 10, "#4c6575"); artBlock(x - 5, y - 4, 10, 8, "#4c6575");
+  artBlock(x - 2, y - 3, 4, 6, "#9aacac"); artBlock(x - 3, y - 2, 6, 4, "#9aacac");
+  artBlock(x - 1, y - 1, 2, 2, "#172b37");
+  if (frame % 4 < 2) artBlock(x - 4, y - 4, 2, 2, "#7b929a");
+}
 function artNote(x, y, c) {
   artBlock(x, y, 2, 9, c); artBlock(x + 2, y, 6, 2, c); artBlock(x + 6, y + 2, 2, 4, c);
   artBlock(x - 3, y + 8, 5, 3, c); artBlock(x + 4, y + 5, 4, 3, c);
 }
-function artWaves(y, c, frame, count = 6) {
-  for (let i = 0; i < count; i++) {
-    const x = (i * 43 + frame % 28) % 240;
-    artBlock(x, y + i % 2 * 4, 21, 2, c); artBlock(x + 5, y + i % 2 * 4 + 2, 12, 1, c);
+function artStar(x, y, c, size = 1) {
+  artBlock(x - size, y, size * 2 + 1, 1, c); artBlock(x, y - size, 1, size * 2 + 1, c);
+}
+function artZ(x, y, c, size = 1) {
+  artBlock(x, y, 5 * size, size, c); artBlock(x + 3 * size, y + size, size, size, c);
+  artBlock(x + 2 * size, y + 2 * size, size, size, c); artBlock(x + size, y + 3 * size, size, size, c);
+  artBlock(x, y + 4 * size, 5 * size, size, c);
+}
+function artGardenSun(x, y, r, c) {
+  const edge = Math.round(r / 3), center = r - edge;
+  artBlock(x - center, y - center, center * 2, center * 2, c);
+  artBlock(x - edge, y - r, edge * 2, r * 2, c);
+  artBlock(x - r, y - edge, r * 2, edge * 2, c);
+}
+function sceneActive() { return !!(playing && (ready || (state && state[0]))); }
+function sceneMotion(piece, frame, active) {
+  if (!sceneClocks[piece]) sceneClocks[piece] = { frame, clock: 0 };
+  const motion = sceneClocks[piece], elapsed = Math.max(0, Math.min(8, frame - motion.frame));
+  if (active) motion.clock += elapsed;
+  motion.frame = frame;
+  return motion.clock;
+}
+function artBird(x, y, frame, landed = false, direction = 1) {
+  x = Math.round(x); y = Math.round(y);
+  const c = "#342b43";
+  if (landed) {
+    artBlock(x - 3, y, 7, 3, c); artBlock(x + 2 * direction, y - 3, 3, 4, c);
+    artBlock(x + (direction > 0 ? 5 : -4), y - 2, 3, 1, c); artBlock(x - 2, y + 3, 1, 3, c); artBlock(x + 2, y + 3, 1, 3, c);
+    return;
+  }
+  const wing = Math.floor(frame / 3) % 2;
+  artBlock(x - 2, y, 5, 2, c); artBlock(x + 3 * direction, y - 1, 3, 2, c);
+  artBlock(x - 3, y - 2 - wing, 2, 2 + wing, c); artBlock(x - 5, y - 4 - wing, 2, 2 + wing, c);
+  artBlock(x + 1, y - 2 + wing, 2, 2, c); artBlock(x + 3, y - 4 + wing * 2, 2, 2, c);
+}
+function artGull(x, y, frame, direction = 1, landed = false) {
+  x = Math.round(x); y = Math.round(y);
+  if (landed) {
+    artBlock(x - 4, y, 8, 3, "#f6efcd"); artBlock(x + 2, y - 4, 3, 5, "#f6efcd");
+    artBlock(x + 5, y - 3, 2, 1, "#f6ca6f"); artBlock(x + 3, y - 3, 1, 1, "#172b37");
+    artBlock(x - 3, y + 3, 1, 3, "#172b37"); artBlock(x + 1, y + 3, 1, 3, "#172b37");
+    artBlock(x - 4, y + 6, 3, 1, "#172b37"); artBlock(x, y + 6, 3, 1, "#172b37");
+    return;
+  }
+  const wing = Math.floor(frame / 4) % 2;
+  artBlock(x - 3, y, 7, 2, "#f6efcd"); artBlock(x + 3 * direction, y - 1, 3, 2, "#f6efcd");
+  artBlock(x + 5 * direction, y - 1, 2, 1, "#f6ca6f");
+  if (wing) {
+    artBlock(x - 2, y - 4, 2, 4, "#f6efcd"); artBlock(x - 4, y - 6, 2, 3, "#f6efcd");
+    artBlock(x + 1, y - 3, 2, 3, "#d9e6df");
+  } else {
+    artBlock(x - 5, y - 2, 4, 2, "#f6efcd"); artBlock(x + 2, y - 2, 4, 2, "#d9e6df");
   }
 }
+function shoreEdge(x, tide) {
+  return 162 + Math.round(tide * 13) + Math.round(Math.sin(x / 32) * 3);
+}
+function artShoreRipple(x, y, c, variant) {
+  const shapes = [
+    [[0,0,3],[4,-1,4],[8,0,2],[12,1,3]],
+    [[0,0,2],[3,1,3],[8,1,2],[11,0,4],[16,0,2]],
+    [[0,0,4],[5,-1,2],[7,-1,3],[11,0,2]],
+    [[0,0,2],[3,0,3],[7,1,2],[10,1,3],[14,0,2]]
+  ];
+  for (const [dx, dy, w] of shapes[variant % shapes.length]) artBlock(x + dx, y + dy, w, 1, c);
+}
+function drawTides(frame, level, tide) {
+  const sky = "#65a9ce", water = "#2e839f", shallow = "#58adbb", foam = "#e8f3e5";
+  artBlock(0, 108, 240, 132, "#e9c88b");
+  artBlock(0, 240, 240, 240, "#e9c88b");
+  artBlock(0, 108, 240, 3, "#327d99"); artBlock(0, 111, 240, 2, "#68b9c6");
+  for (let x = 0; x < 240; x += 8) {
+    const edge = shoreEdge(x, tide);
+    artBlock(x, 113, 8, edge - 113, water);
+    artBlock(x, edge - 7, 8, 7, shallow);
+    artBlock(x, edge, 8, 3, foam);
+    artBlock(x, edge + 3, 8, 4, "#d4ab6c");
+    if (Math.floor(x / 8) % 2 === 0) artBlock(x + 2, edge + 1, 4, 1, "#fff9e8");
+    if (level[1] > .2 && Math.floor(x / 8) % 4 === 0) artBlock(x + 3, edge - 2, 2, 1, "#e8f3e5");
+  }
+  const ripples = [[8,120],[43,124],[76,118],[111,123],[151,119],[190,125],[224,121],
+                   [23,133],[63,129],[96,137],[141,131],[175,136],[211,133],
+                   [8,145],[48,141],[82,148],[121,143],[160,150],[199,143],[229,150]];
+  ripples.forEach(([x,y], i) => {
+    if (y + 3 < shoreEdge(x, tide)) {
+      const shift = Math.round(Math.sin(tideClock / (900 + i * 37) + i * 1.7) * (i % 3 + 1));
+      artShoreRipple(x + shift, y, i % 3 ? "#6bbcc6" : "#438fa8", i);
+    }
+  });
+  artCloud(43, 78, "#fff9e8"); artCloud(151, 93, "#fff9e8");
+  for (const [x,y] of [[20,199],[51,215],[173,203],[208,219]]) artBlock(x,y,3,1,"#c49e64");
+  artBlock(39, 203, 2, 2, "#f6e3b1"); artBlock(41, 204, 3, 1, "#f6e3b1");
+  artBlock(185, 190, 2, 2, "#fff0c4"); artBlock(187, 191, 3, 1, "#fff0c4");
+  artGull(((70 + Math.floor(frame / 3)) % 280) - 20, 86, frame, 1);
+  artGull(((201 - Math.floor(frame / 4) + 2800) % 280) - 20, 109, frame + 3, -1);
+  const cycle = (frame + 170) % 500;
+  if (cycle < 150) artGull(10 + cycle, 77 + Math.round(cycle * .62), frame, 1);
+  else if (cycle < 240) artGull(160, 177, frame, 1, true);
+  else if (cycle < 360) artGull(160 + cycle - 240, 177 - Math.round((cycle - 240) * .78), frame, 1);
+}
+function artFace(x, y, c, mouth, hair) {
+  artBlock(x - 7, y - 11, 14, 19, c); artBlock(x - 10, y - 7, 20, 10, c);
+  artBlock(x - 8, y - 13, 16, 4, hair); artBlock(x - 10, y - 9, 3, 7, hair);
+  artBlock(x + 7, y - 9, 3, 7, hair); artBlock(x - 5, y - 4, 2, 2, "#172b37"); artBlock(x + 3, y - 4, 2, 2, "#172b37");
+  artBlock(x - 2, y + 2, 5, mouth > 0 ? 2 : 1, "#172b37");
+  if (mouth > 0) artBlock(x - 1, y + 2, 3, Math.max(2, mouth), "#e7869a");
+}
+function artFlower(x, y, c, center, sway = 0) {
+  artBlock(x - 1, y + 6, 2, 14, "#638d69"); artBlock(x - 6, y + 11, 6, 2, "#84b375");
+  artBlock(x + 1, y + 14, 6, 2, "#84b375");
+  x += sway;
+  artBlock(x - 5, y - 2, 11, 5, c); artBlock(x - 2, y - 5, 5, 11, c);
+  artBlock(x - 1, y - 1, 3, 3, center);
+}
+function artReflection(x, y, c, length = 22) {
+  for (let i = 0; i < 4; i++) artBlock(x - length / 2 + i * 3, y + i * 5, Math.max(3, length - i * 6), 2, c);
+}
+function artCrib(x, y, c, light, dark, bob) {
+  artBlock(x - 22, y + 4, 44, 3, c); artBlock(x - 22, y - 13, 3, 21, c); artBlock(x + 19, y - 13, 3, 21, c);
+  artBlock(x - 19, y - 2, 38, 2, c); artBlock(x - 15, y - 10, 3, 12, c); artBlock(x - 7, y - 10, 3, 12, c);
+  artBlock(x + 2, y - 10, 3, 12, c); artBlock(x + 10, y - 10, 3, 12, c);
+  artBlock(x - 20, y + 8, 3, 7, dark); artBlock(x + 17, y + 8, 3, 7, dark);
+  artBlock(x - 15, y - 2, 30, 4, light); artBlock(x - 11, y - 6 + bob, 7, 5, "#f3d5b0");
+  artBlock(x - 8, y - 4 + bob, 1, 1, dark); artBlock(x - 5, y - 4 + bob, 1, 1, dark);
+  artBlock(x - 5, y - 3 + bob, 18, 3, "#b4d1c1");
+}
+function artRipple(x, y, c, spread) {
+  artBlock(x - spread, y, spread * 2, 2, c); artBlock(x - spread - 5, y + 4, 8, 2, c); artBlock(x + spread - 3, y + 4, 8, 2, c);
+}
+function artLily(x, y, c, water) {
+  artBlock(x - 12, y, 24, 4, c); artBlock(x - 8, y - 3, 16, 8, c); artBlock(x + 1, y - 3, 3, 4, water);
+}
+function artGlassPlant(x, y, height, variant) {
+  const leaf = variant % 2 ? "#396b6d" : "#315b62", shade = "#244e55", pot = "#253e48";
+  artBlock(x - 2, y - height, 4, height, shade);
+  for (let i = 0; i < 4; i++) {
+    const yy = y - 12 - i * 9, side = (i + variant) % 2 ? 1 : -1, reach = 9 + (i % 2) * 4;
+    artBlock(x + (side < 0 ? -reach : 3), yy, reach - 3, 3, leaf);
+    artBlock(x + side * (reach - 2), yy - 3, 6, 7, leaf);
+    artBlock(x + side * (reach + 2), yy - 6, 5, 5, shade);
+    if (i % 2 === 0) artBlock(x - side * 3, yy - 2, 5, 3, leaf);
+  }
+  artBlock(x - 8, y - 3, 16, 4, "#172e3a"); artBlock(x - 6, y + 1, 12, 9, pot);
+  artBlock(x - 4, y + 10, 8, 3, "#172e3a"); artBlock(x - 4, y + 2, 2, 6, "#3b6066");
+}
+function drawGlass(frame, level) {
+  const top = isMobile() ? -Math.ceil(artOffset / artScale) : 0;
+  artBlock(0, top, 240, 240 - top, "#142d3d");
+  artBlock(16, 18, 208, 207, "#1b3b4d"); artBlock(19, 21, 202, 200, "#1a3749");
+  artBlock(0, 0, 240, 8, "#101e2d"); artBlock(0, 8, 240, 3, "#2b4c5b");
+  artBlock(13, 15, 4, 210, "#102332"); artBlock(223, 15, 4, 210, "#102332");
+  artBlock(17, 19, 2, 202, "#416271"); artBlock(221, 19, 2, 202, "#416271");
+  artBlock(13, 18, 214, 4, "#102332"); artBlock(16, 22, 208, 2, "#416271");
+  artBlock(16, 43, 208, 5, "#102332"); artBlock(16, 48, 208, 2, "#416271");
+  artBlock(16, 191, 208, 4, "#102332"); artBlock(16, 195, 208, 2, "#416271");
+  artBlock(73, 23, 3, 18, "#244858"); artBlock(151, 23, 3, 18, "#244858");
+  artBlock(38, 52, 3, 135, "#244858"); artBlock(198, 52, 3, 135, "#244858");
+  artBlock(0, 218, 240, 22, "#142b39"); artBlock(0, 218, 240, 2, "#2c4a55");
+  artGardenSun(185, 31, 7, "#a9e2db");
+  artStar(47, 31, "#9bbdc5", 1); artStar(118, 31, "#6a9ca9", 1);
+  const chimes = [[66,76,30],[105,99,36],[139,81,29],[178,99,35]];
+  chimes.forEach(([x,y,h], i) => {
+    const hit = state ? state[21 + i] : 0, dy = hit > .2 ? -Math.round(hit * 4) : 0;
+    const sway = hit > .2 ? (i % 2 ? 1 : -1) : 0;
+    artBlock(x, 52, 1, y - 52 + dy, "#628b97");
+    artBlock(x - 3, y - 3 + dy, 7, 3, "#8bb6bd");
+    artBlock(x - 6 + sway, y + dy, 13, h - 4, "#6fa4ad");
+    artBlock(x - 4 + sway, y + dy, 9, h - 4, "#3e8192");
+    artBlock(x - 2 + sway, y + 3 + dy, 3, h - 6, "#a5d9db");
+    artBlock(x + 2 + sway, y + 4 + dy, 2, h - 8, "#64b2bd");
+    artBlock(x - 4 + sway, y + h - 4 + dy, 9, 3, "#6fa4ad");
+    artBlock(x - 2 + sway, y + h - 4 + dy, 5, 3, "#a5d9db");
+    artBlock(x - 2 + sway, y + h - 1 + dy, 5, 3, "#6fa4ad");
+    artBlock(x + sway, y + h - 1 + dy, 1, 3, "#a5d9db");
+    artBlock(x + sway, y + h + 2 + dy, 1, 1, "#a5d9db");
+    if (hit > .15 || (frame + i) % 7 < 3) artStar(x + 11, y + 9 + dy, "#e0f3e5", hit > .4 ? 3 : 1);
+  });
+  artGlassPlant(33, 213, 48, 0); artGlassPlant(75, 220, 34, 1); artGlassPlant(120, 215, 42, 0);
+  artGlassPlant(170, 222, 34, 1); artGlassPlant(211, 214, 53, 0);
+}
+function drawRockyShore(frame, level) {
+  const top = isMobile() ? -Math.ceil(artOffset / artScale) : 0;
+  const bottom = isMobile() ? Math.ceil((cv.height - artOffset) / artScale) : 240;
+  artBlock(0, top, 240, bottom - top, "#675b78");
+  artBlock(0, 141, 240, bottom - 141, "#285d78"); artBlock(0, 141, 240, 3, "#638d9b");
+  artBlock(0, 148, 240, 3, "#3b7890");
+  artGardenSun(61, 123, 14, "#f6ca6f");
+  artBlock(0, 177, 240, bottom - 177, "#244d66");
+  artBlock(0, 190, 240, bottom - 190, "#203f58");
+  for (let i = 0; i < 18; i++) {
+    const y = 153 + (i * 13) % 77, x = (i * 37 + 13) % 240;
+    const shift = Math.round(Math.sin(rockClock / 1000 + i * 1.9) * 2);
+    if (y < 180 || x < 62) artBlock(x + shift, y, i % 3 ? 6 : 11, 1, i % 4 ? "#4e8a9d" : "#83b8b7");
+  }
+  const edge = [[65,205],[82,191],[105,183],[128,176],[145,168],[160,163],[183,162],[205,158],[240,158]];
+  artPolygon([...edge,[240,bottom],[65,bottom]], "#315848");
+  for (let i = 1; i < edge.length; i++) {
+    artLine(...edge[i - 1], ...edge[i], "#66757a", 4);
+    artLine(edge[i - 1][0], edge[i - 1][1] + 3, edge[i][0], edge[i][1] + 3, "#455961", 2);
+  }
+  artLine(65, 205, 65, bottom, "#66757a", 4);
+  artLine(68, 205, 68, bottom, "#455961", 2);
+  const landX = (y) => {
+    for (let i = 1; i < edge.length; i++) {
+      const a = edge[i - 1], b = edge[i];
+      if (y >= b[1] && y <= a[1]) return a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]);
+    }
+    return y >= edge[0][1] ? edge[0][0] : 240;
+  };
+  for (let y = 178; y < bottom; y += 9) {
+    for (let x = 72; x < 237; x += 11) {
+      const seed = x * 17 + y * 11, xx = x + (seed % 5), yy = y + (seed % 4);
+      if (xx > landX(yy) + 8 && !(xx > 145 && yy < 177) && seed % 4 !== 0) {
+        artBlock(xx, yy, seed % 3 ? 1 : 2, 1, seed % 2 ? "#244d3f" : "#3f6a50");
+      }
+    }
+  }
+  artBlock(154, 163, 25, 6, "#23374a"); artBlock(156, 159, 21, 4, "#91a19a");
+  artBlock(151, 168, 31, 3, "#344b55");
+  artBlock(157, 101, 19, 59, "#23374a"); artBlock(159, 103, 15, 55, "#f2e3b6");
+  artBlock(162, 101, 9, 7, "#e97b71"); artBlock(160, 116, 13, 8, "#e97b71"); artBlock(159, 132, 15, 8, "#e97b71");
+  artBlock(158, 148, 17, 8, "#e97b71"); artBlock(162, 158, 8, 5, "#23374a");
+  artBlock(165, 111, 3, 4, "#344a59"); artBlock(165, 127, 3, 4, "#344a59");
+  artBlock(155, 97, 23, 4, "#23374a"); artBlock(158, 87, 17, 10, "#23374a");
+  artBlock(160, 89, 13, 6, "#f6ca6f"); artBlock(165, 89, 3, 6, "#fff0b0");
+  artBlock(161, 81, 11, 3, "#23374a"); artBlock(164, 78, 5, 3, "#e97b71");
+  artBlock(166, 74, 2, 4, "#23374a"); artBlock(158, 84, 17, 3, "#23374a");
+  artBlock(192, 153, 29, 12, "#23374a"); artBlock(195, 156, 23, 8, "#d9c8a5");
+  artBlock(190, 150, 33, 3, "#e97b71"); artBlock(194, 147, 25, 3, "#e97b71");
+  artBlock(198, 158, 4, 5, "#344a59"); artBlock(209, 158, 5, 5, "#344a59");
+  const direction = Math.floor(rockClock / 1800) % 2 ? 1 : -1;
+  const beam = level[1] > .2 ? "#ffe3a1" : "#e8bd82";
+  for (let i = 1; i <= 6; i++) artBlock(166 + direction * (i * 13), 88 + i * 2, 9, 2, beam);
+  for (let i = 1; i <= 4; i++) artBlock(166 + direction * (i * 16), 90 - i * 2, 8, 1, beam);
+}
+function drawMoonlit(frame, level) {
+  const top = isMobile() ? -Math.ceil(artOffset / artScale) : 0;
+  const bottom = isMobile() ? Math.ceil((cv.height - artOffset) / artScale) : 240;
+  const moving = state && state[0] && playing && !frozen, pad = moving ? level[0] : 0, bells = moving ? level[1] : 0, bass = moving ? Math.max(level[2], level[3]) : 0;
+  artStar(47, 51, "#7796b3", 1); artBlock(103, 39, 2, 2, "#577a9c");
+  artBlock(205, 64, 2, 2, "#7796b3"); artBlock(85, 92, 2, 2, "#577a9c");
+  artGardenSun(163, 72, 9, "#e6eddf");
+  artPolygon([[0,109],[26,109],[26,104],[52,104],[52,112],[76,112],[76,118],[101,118],[101,124],[139,124],[139,120],[161,120],[161,115],[187,115],[187,109],[214,109],[214,103],[240,103],[240,135],[0,135]], "#293f60");
+  artPolygon([[0,125],[24,125],[24,130],[47,130],[47,136],[68,136],[68,140],[94,140],[94,142],[145,142],[145,138],[174,138],[174,133],[202,133],[202,127],[225,127],[225,122],[240,122],[240,145],[0,145]], "#20364f");
+  artBlock(0, 144, 240, 1, "#172e43");
+  artBlock(0, 145, 240, bottom - 145, "#285a75");
+  artBlock(0, 145, 240, 3, "#477990"); artBlock(0, 178, 240, bottom - 178, "#22475f");
+  const reflection = [[156,138,14],[153,150,21],[158,162,13],[148,174,29],[155,187,20],[145,201,27],[153,217,22],[143,233,19]];
+  reflection.forEach(([x,y,w], i) => {
+    const sway = moving ? Math.round(Math.sin(frame / 6 + i * 1.7) * (i > 3 ? 2 : 1)) : 0;
+    const color = i < 2 ? "#e8eddb" : i < 4 ? "#a8d8dd" : "#6fa8ba";
+    artBlock(x + sway, y, w, 2, i >= 4 && (bells > .3 || pad > .25) ? "#a8d8dd" : color);
+  });
+  const ripples = [[55,155,15],[94,169,12],[191,154,16],[197,182,15],[76,205,14],[111,223,17]];
+  ripples.forEach(([x,y,w], i) => {
+    const drift = moving ? Math.round(Math.sin(frame / 11 + i * 2) * 2) : 0;
+    artBlock(x + drift, y, w, 2, i % 2 ? "#457f95" : "#6da6b5");
+    if (i % 3 === 1 && (bass > .08 || bells > .2)) artBlock(x + drift - 4, y + 3, 4, 2, "#92c4cc");
+  });
+  artPolygon([[0,145],[20,145],[20,150],[39,150],[39,156],[52,156],[52,162],[35,162],[35,169],[18,169],[18,177],[0,177]], "#20364f");
+  artPolygon([[240,140],[223,140],[223,146],[207,146],[207,153],[192,153],[192,158],[206,158],[206,165],[224,165],[224,173],[240,173]], "#20364f");
+  const midEdge = "#172e43";
+  artBlock(0, 145, 20, 1, midEdge); artBlock(20, 145, 1, 5, midEdge);
+  artBlock(20, 150, 19, 1, midEdge); artBlock(39, 150, 1, 6, midEdge);
+  artBlock(39, 156, 13, 1, midEdge); artBlock(52, 156, 1, 6, midEdge);
+  artBlock(35, 162, 17, 1, midEdge); artBlock(35, 163, 1, 6, midEdge);
+  artBlock(18, 169, 17, 1, midEdge); artBlock(18, 170, 1, 6, midEdge); artBlock(0, 176, 18, 1, midEdge);
+  artBlock(223, 140, 17, 1, midEdge); artBlock(222, 141, 1, 5, midEdge);
+  artBlock(207, 146, 16, 1, midEdge); artBlock(206, 147, 1, 6, midEdge);
+  artBlock(192, 153, 15, 1, midEdge); artBlock(192, 154, 1, 4, midEdge);
+  artBlock(192, 158, 14, 1, midEdge); artBlock(206, 159, 1, 6, midEdge);
+  artBlock(206, 165, 18, 1, midEdge); artBlock(224, 166, 1, 6, midEdge); artBlock(224, 172, 16, 1, midEdge);
+  artTree(28, 151, 32, "#34565b", "#20364f"); artTree(216, 151, 25, "#34565b", "#20364f");
+  artPolygon([[0,190],[18,190],[18,198],[33,198],[33,208],[46,208],[46,219],[34,219],[34,230],[25,230],[25,240],[0,240]], "#2e5050");
+  artPolygon([[240,191],[225,191],[225,199],[215,199],[215,209],[204,209],[204,219],[215,219],[215,230],[227,230],[227,240],[240,240]], "#2e5050");
+  const edge = "#172e43";
+  artBlock(0, 189, 18, 2, edge); artBlock(17, 191, 2, 7, edge);
+  artBlock(18, 197, 15, 2, edge); artBlock(32, 199, 2, 9, edge);
+  artBlock(33, 207, 13, 2, edge); artBlock(45, 209, 2, 10, edge);
+  artBlock(35, 218, 11, 2, edge); artBlock(34, 220, 2, 10, edge);
+  artBlock(25, 229, 9, 2, edge); artBlock(24, 231, 2, 9, edge);
+  artBlock(225, 190, 15, 2, edge); artBlock(225, 192, 2, 7, edge);
+  artBlock(215, 198, 10, 2, edge); artBlock(215, 200, 2, 9, edge);
+  artBlock(204, 208, 11, 2, edge); artBlock(204, 210, 2, 9, edge);
+  artBlock(204, 218, 11, 2, edge); artBlock(215, 220, 2, 10, edge);
+  artBlock(215, 229, 12, 2, edge); artBlock(227, 231, 2, 9, edge);
+  if (bottom > 240) {
+    artBlock(0, 240, 25, bottom - 240, "#2e5050"); artBlock(227, 240, 13, bottom - 240, "#2e5050");
+    artBlock(24, 240, 2, bottom - 240, edge); artBlock(227, 240, 2, bottom - 240, edge);
+  }
+  artBlock(0, top, 240, 1, "#172642");
+}
+function artSleepingCat(bob, happy) {
+  const ink = "#342b43", fur = "#e6a16e", light = "#f2ba82", stripe = "#a66259";
+  const block = (x, y, w, h, c) => artBlock(x, y + bob, w, h, c);
+  block(93, 140, 41, 28, ink); block(85, 148, 58, 19, ink); block(99, 136, 27, 7, ink);
+  block(96, 142, 37, 22, fur); block(90, 149, 48, 14, fur); block(102, 139, 21, 7, fur);
+  block(118, 137, 12, 8, fur); block(94, 156, 45, 9, fur);
+  block(98, 143, 5, 10, stripe); block(108, 140, 4, 10, stripe); block(118, 143, 4, 7, stripe);
+  block(82, 159, 8, 9, ink); block(87, 166, 24, 6, ink); block(105, 163, 10, 7, ink); block(111, 159, 7, 6, ink);
+  block(85, 160, 5, 7, fur); block(89, 167, 22, 3, fur); block(107, 165, 7, 3, fur); block(113, 160, 3, 5, fur);
+  block(95, 167, 3, 3, stripe); block(104, 167, 3, 3, stripe);
+  block(137, 136, 30, 22, ink); block(141, 132, 21, 25, ink); block(140, 127, 5, 13, ink); block(158, 127, 6, 13, ink);
+  block(140, 139, 24, 16, fur); block(144, 135, 17, 19, fur); block(141, 130, 4, 8, fur); block(158, 130, 4, 8, fur);
+  block(143, 133, 2, 4, "#d77878"); block(159, 133, 2, 4, "#d77878");
+  block(148, 135, 3, 6, stripe); block(153, 135, 2, 4, stripe);
+  block(142, 149, 21, 5, light); block(147, 146, 12, 8, light);
+  block(146, 145, 4, 2, ink); block(157, 145, 4, 2, ink);
+  block(153, 150, 3, 2, "#a55759");
+  if (happy) {
+    block(150, 152, 2, 2, ink); block(152, 154, 5, 1, ink); block(157, 152, 2, 2, ink);
+  } else block(153, 153, 3, 1, ink);
+  block(138, 150, 4, 1, ink); block(137, 153, 5, 1, ink); block(165, 150, 4, 1, ink); block(165, 153, 5, 1, ink);
+  block(130, 164, 16, 5, ink); block(132, 165, 13, 3, light); block(139, 166, 1, 2, stripe); block(143, 166, 1, 2, stripe);
+}
+function artSittingCat(frame) {
+  const ink = "#342b43", fur = "#e6a16e", light = "#f2ba82", stripe = "#a66259", look = frame % 90 < 70 ? 0 : 1;
+  artBlock(140, 160, 11, 8, ink); artBlock(149, 155, 11, 13, ink); artBlock(156, 151, 8, 10, ink); artBlock(162, 148, 7, 8, ink);
+  artBlock(142, 161, 9, 5, fur); artBlock(151, 156, 7, 9, fur); artBlock(158, 152, 5, 8, fur); artBlock(164, 149, 3, 6, fur);
+  artBlock(153, 159, 3, 3, stripe); artBlock(159, 154, 3, 3, stripe);
+  artBlock(110, 147, 34, 22, ink); artBlock(116, 143, 22, 27, ink); artBlock(107, 163, 39, 8, ink); artBlock(112, 168, 29, 5, ink);
+  artBlock(114, 148, 26, 20, fur); artBlock(119, 145, 16, 23, fur); artBlock(110, 164, 33, 5, fur); artBlock(116, 169, 22, 3, fur);
+  artBlock(124, 149, 9, 15, light); artBlock(113, 153, 5, 3, stripe); artBlock(113, 160, 6, 3, stripe);
+  artBlock(135, 153, 4, 3, stripe); artBlock(134, 160, 5, 3, stripe);
+  artBlock(114, 170, 10, 3, ink); artBlock(132, 170, 11, 3, ink);
+  artBlock(115, 170, 8, 2, light); artBlock(133, 170, 9, 2, light);
+  artBlock(119, 124, 29, 22, ink); artBlock(123, 120, 21, 27, ink); artBlock(118, 115, 6, 13, ink); artBlock(141, 115, 6, 13, ink);
+  artBlock(122, 126, 23, 17, fur); artBlock(125, 122, 17, 21, fur); artBlock(120, 118, 4, 10, fur); artBlock(141, 118, 4, 10, fur);
+  artBlock(121, 120, 2, 5, "#d77878"); artBlock(142, 120, 2, 5, "#d77878");
+  artBlock(130, 123, 3, 6, stripe); artBlock(135, 124, 3, 4, stripe);
+  artBlock(125, 137, 17, 7, light); artBlock(128, 135, 11, 9, light);
+  artBlock(124, 132, 4, 4, ink); artBlock(138, 132, 4, 4, ink);
+  artBlock(125 + look, 133, 2, 2, light); artBlock(139 + look, 133, 2, 2, light);
+  artBlock(132, 139, 3, 2, "#a55759"); artBlock(133, 141, 1, 2, ink); artBlock(131, 142, 2, 1, ink); artBlock(134, 142, 2, 1, ink);
+  artBlock(119, 139, 5, 1, ink); artBlock(118, 142, 6, 1, ink); artBlock(143, 139, 6, 1, ink); artBlock(143, 142, 6, 1, ink);
+}
+function drawDeepRest(frame, level) {
+  const top = isMobile() ? -Math.ceil(artOffset / artScale) : 0;
+  const bottom = isMobile() ? Math.ceil((cv.height - artOffset) / artScale) : 240;
+  const asleep = playing && (ready || (state && state[0])), energy = asleep ? Math.max(...level) : 0;
+  artBlock(0, top, 240, 193 - top, "#24243f");
+  artBlock(0, 193, 240, bottom - 193, "#28273f"); artBlock(0, 193, 240, 3, "#4a3d57");
+  artBlock(68, 69, 104, 8, "#191e35"); artBlock(53, 77, 134, 10, "#191e35"); artBlock(43, 87, 154, 13, "#191e35"); artBlock(37, 100, 166, 93, "#191e35");
+  artBlock(68, 74, 104, 8, "#75566c"); artBlock(53, 82, 134, 10, "#75566c"); artBlock(43, 92, 154, 13, "#75566c"); artBlock(42, 105, 156, 82, "#75566c");
+  artBlock(69, 80, 102, 8, "#332d48"); artBlock(59, 88, 122, 10, "#332d48"); artBlock(49, 98, 142, 14, "#332d48"); artBlock(48, 112, 144, 71, "#332d48");
+  artBlock(42, 182, 156, 5, "#8f6579"); artBlock(48, 187, 144, 5, "#191e35");
+  artBlock(61, 91, 32, 39, "#191e35"); artBlock(64, 94, 26, 33, "#6e5974");
+  artBlock(66, 96, 22, 29, "#2b3959"); artBlock(76, 96, 2, 29, "#6e5974"); artBlock(66, 110, 22, 2, "#6e5974");
+  artGardenSun(82, 102, 3, "#edcf9b"); artBlock(83, 99, 3, 4, "#2b3959"); artBlock(69, 101, 2, 2, "#b2a0b0");
+  artBlock(58, 182, 126, 8, "#191e35"); artBlock(65, 177, 110, 10, "#191e35"); artBlock(72, 173, 96, 8, "#191e35");
+  artBlock(64, 183, 114, 4, "#865b78"); artBlock(70, 178, 100, 7, "#a46f87"); artBlock(76, 175, 88, 6, "#bd8794");
+  artBlock(84, 177, 69, 2, "#e0a5a3"); artBlock(71, 182, 97, 2, "#865b78");
+  artBlock(177, 181, 18, 5, "#191e35"); artBlock(179, 178, 15, 3, "#d7a089"); artBlock(179, 182, 15, 3, "#977a91");
+  artBlock(181, 178, 2, 3, "#f0c292"); artBlock(180, 182, 2, 3, "#d8a6a5");
+  if (asleep) {
+    const bob = energy > .08 && frame % 12 < 6 ? -1 : 0;
+    artSleepingCat(bob, true);
+    artZ(171, 115, "#b395b2", 1);
+    const purr = energy > .08 ? "#f1c4a9" : "#ae8ca4", lift = frame % 8 < 4 ? 0 : -1;
+    artBlock(174, 134 + lift, 2, 2, purr); artBlock(176, 132 + lift, 2, 2, purr);
+    artBlock(178, 130 + lift, 2, 2, purr); artBlock(180, 128 + lift, 2, 2, purr);
+    if (energy > .08) { artBlock(182, 125 + lift, 2, 2, purr); artBlock(184, 123 + lift, 2, 2, purr); }
+  } else artSittingCat(frame);
+}
+function drawLullaby(frame, level) {
+  const top = isMobile() ? -Math.ceil(artOffset / artScale) : 0;
+  const bottom = isMobile() ? Math.ceil((cv.height - artOffset) / artScale) : 240;
+  const moving = state && state[0] && playing && !frozen, pad = moving ? level[0] : 0, bells = moving ? level[1] : 0;
+  const sway = moving ? Math.round(Math.sin(frame / 9) * (1 + pad * 3)) : 0;
+  artBlock(0, top, 240, 184 - top, "#382d4c"); artBlock(0, 75, 240, 5, "#29253f"); artBlock(0, 80, 240, 2, "#654b6d");
+  artBlock(0, 82, 7, 99, "#443657"); artBlock(233, 82, 7, 99, "#443657");
+  artBlock(0, 181, 240, 3, "#755878"); artBlock(0, 184, 240, bottom - 184, "#2d2943");
+  artBlock(0, 184, 240, 2, "#493a57");
+  artBlock(27, 87, 45, 3, "#b1849d"); artBlock(29, 90, 6, 47, "#795975"); artBlock(65, 90, 6, 47, "#795975");
+  artBlock(30, 93, 3, 39, "#a47791"); artBlock(66, 93, 3, 39, "#a47791");
+  artBlock(33, 93, 33, 43, "#241f3a"); artBlock(35, 95, 29, 38, "#947395"); artBlock(37, 97, 25, 34, "#293753");
+  artBlock(48, 97, 2, 34, "#947395"); artBlock(37, 112, 25, 2, "#947395");
+  artBlock(41, 103, 2, 2, "#d8c5c6"); artBlock(55, 119, 2, 2, "#a8b4ca");
+  artBlock(183, 94, 25, 24, "#241f3a"); artBlock(186, 97, 19, 18, "#95708e"); artBlock(188, 99, 15, 14, "#574469");
+  artStar(195, 106, "#f3d18e", 3);
+  artBlock(70, 178, 100, 10, "#604968"); artBlock(80, 175, 80, 3, "#604968"); artBlock(77, 180, 86, 5, "#795d7e");
+  artBlock(87, 180, 66, 2, "#9a7390");
+  artBlock(183, 164, 29, 17, "#74556f"); artBlock(180, 161, 35, 4, "#a47a8c"); artBlock(185, 181, 4, 5, "#241f3a"); artBlock(206, 181, 4, 5, "#241f3a");
+  artBlock(186, 168, 23, 9, "#8f657e"); artBlock(196, 170, 3, 2, "#e3b093");
+  artBlock(196, 145, 3, 13, "#a47a8c"); artBlock(190, 157, 15, 3, "#a47a8c");
+  artBlock(188, 138, 19, 8, "#e6b883"); artBlock(191, 134, 13, 4, "#e6b883"); artBlock(191, 139, 13, 5, bells > .1 ? "#ffe5a6" : "#f3d18e");
+  artBlock(119, 80, 3, 30, "#a47a8c"); artBlock(117, 108, 7, 3, "#e3b093"); artBlock(96, 110, 49, 3, "#a47a8c");
+  artBlock(100, 113, 2, 9, "#a47a8c"); artBlock(138, 113, 2, 9, "#a47a8c"); artBlock(119, 113, 2, 15, "#a47a8c");
+  artStar(101 + sway, 125, "#e9b9d1", 3); artStar(139 + sway, 125, "#e9b9d1", 3);
+  artMoon(120 + sway, 136, "#f3d18e", "#382d4c");
+  artCrib(120, 161, "#a682a0", "#edc7d5", "#574570", pad > .1 ? -1 : 0);
+  if (bells > .1) { artStar(83, 136, "#e9b9d1", 1); artStar(157, 136, "#e9b9d1", 1); }
+}
+function softRainDrops(frame, active) {
+  const slots = [[36,3],[59,16],[73,28],[98,8],[120,39],[141,18],[168,31],[195,10],[45,48],[68,40],[111,53],[134,47],[174,57],[204,39]];
+  if (!rainState) rainState = { frame, active: false, drops: slots.map(([x]) => ({ x, y: null, birth: null, draining: false })) };
+  const elapsed = Math.max(0, Math.floor(frame / 3) - Math.floor(rainState.frame / 3));
+  const starting = active && !rainState.active;
+  rainState.drops.forEach((drop, i) => {
+    if (starting && drop.y === null) drop.birth = frame + (60 - slots[i][1]) % 60 * 3;
+    if (active) {
+      if (drop.draining && drop.y !== null) {
+        drop.y += elapsed;
+        if (drop.y >= 152) { drop.y = 87; drop.draining = false; }
+      } else if (drop.y !== null) {
+        drop.y = 87 + (drop.y - 87 + elapsed) % 60;
+      } else if (drop.birth !== null && frame >= drop.birth) {
+        drop.y = 87 + Math.floor((frame - drop.birth) / 3) % 60;
+        drop.birth = null;
+      }
+    } else if (drop.y !== null) {
+      drop.y += elapsed;
+      if (drop.y >= 152) { drop.y = null; drop.draining = false; }
+      else if (drop.y >= 147) drop.draining = true;
+    }
+  });
+  rainState.frame = frame; rainState.active = active;
+  return rainState.drops;
+}
+function artCafeMug(x, y) {
+  artBlock(x, y, 12, 9, "#1b2033"); artBlock(x + 1, y + 1, 10, 7, "#efc89e"); artBlock(x + 3, y + 1, 6, 1, "#6e494d");
+  artBlock(x + 11, y + 2, 5, 5, "#1b2033"); artBlock(x + 13, y + 3, 2, 2, "#efc89e"); artBlock(x + 2, y + 3, 2, 4, "#ffe1ab");
+}
+function artCafeWoman(lift, shift) {
+  const ink = "#281f34", skin = "#e8b293", hair = "#6b405c", coat = "#638c92";
+  const block = (x, y, w, h, c) => artBlock(x + shift, y, w, h, c);
+  block(78, 182, 18, 7, ink); block(80, 184, 14, 4, "#4b536a");
+  block(80, 188, 5, 16, ink); block(81, 189, 3, 13, "#4b536a"); block(77, 202, 9, 3, ink);
+  block(90, 188, 5, 16, ink); block(91, 189, 3, 13, "#4b536a"); block(89, 202, 10, 3, ink);
+  block(75, 163, 22, 21, ink); block(78, 165, 16, 18, coat); block(80, 163, 13, 4, "#7fa5a4");
+  block(75, 170, 5, 12, coat); block(77, 173, 3, 8, "#7fa5a4");
+  block(76, 180, 4, 4, skin);
+  block(78, 143, 22, 18, ink); block(81, 140, 17, 5, ink); block(79, 145, 6, 18, hair);
+  block(82, 143, 15, 4, hair); block(84, 146, 14, 13, skin); block(89, 145, 8, 14, skin);
+  block(82, 142, 7, 2, "#9c6073"); block(84, 145, 4, 6, hair); block(81, 158, 6, 7, hair);
+  block(95, 151, 2, 1, ink); block(98, 154, 2, 2, skin); block(96, 157, 3, 1, "#a55759");
+  if (lift > .5) {
+    block(87, 167, 7, 8, coat); block(92, 162, 6, 7, skin); block(96, 159, 6, 4, skin);
+    block(101, 158, 3, 3, skin);
+  } else if (lift > 0) {
+    block(88, 168, 7, 7, coat); block(94, 166, 8, 4, skin); block(101, 164, 4, 3, skin);
+  } else {
+    block(89, 167, 7, 7, coat); block(95, 169, 8, 3, skin); block(102, 167, 4, 3, skin);
+  }
+}
+function artCafeReader() {
+  const ink = "#281f34", skin = "#c68f75", coat = "#b78b6d", pants = "#46536a";
+  artBlock(188, 164, 33, 27, ink); artBlock(191, 166, 27, 20, "#75566f"); artBlock(194, 168, 21, 3, "#9b7184");
+  artBlock(187, 181, 7, 5, ink); artBlock(217, 181, 7, 5, ink); artBlock(189, 181, 4, 2, "#a47a8c"); artBlock(218, 181, 4, 2, "#a47a8c");
+  artBlock(191, 188, 28, 5, ink); artBlock(194, 188, 22, 2, "#a47a8c");
+  artBlock(193, 193, 4, 14, ink); artBlock(214, 193, 4, 14, ink);
+  artBlock(195, 184, 11, 7, ink); artBlock(207, 184, 11, 7, ink); artBlock(197, 185, 8, 4, pants); artBlock(208, 185, 8, 4, pants);
+  artBlock(194, 190, 7, 5, ink); artBlock(212, 190, 7, 5, ink); artBlock(196, 191, 4, 3, pants); artBlock(213, 191, 4, 3, pants);
+  artBlock(195, 194, 4, 10, ink); artBlock(214, 194, 4, 10, ink); artBlock(196, 195, 2, 7, pants); artBlock(215, 195, 2, 7, pants);
+  artBlock(192, 202, 9, 3, ink); artBlock(214, 202, 9, 3, ink);
+  artBlock(196, 164, 19, 21, ink); artBlock(198, 166, 15, 17, coat); artBlock(201, 164, 9, 3, "#d2a079");
+  artBlock(190, 169, 6, 11, coat); artBlock(215, 169, 6, 11, coat);
+  artBlock(196, 143, 19, 20, ink); artBlock(198, 140, 14, 5, ink); artBlock(197, 145, 5, 11, "#44334a");
+  artBlock(200, 146, 13, 13, skin); artBlock(202, 144, 9, 5, skin); artBlock(198, 143, 13, 3, "#44334a");
+  artBlock(201, 151, 2, 1, ink); artBlock(208, 151, 2, 1, ink); artBlock(205, 154, 2, 2, "#a56462"); artBlock(204, 158, 3, 1, ink);
+  artBlock(194, 165, 21, 13, ink); artBlock(195, 166, 19, 11, "#d65b62");
+  artBlock(195, 175, 19, 2, "#a84454"); artBlock(204, 166, 2, 11, "#946b43");
+  artBlock(207, 169, 5, 2, "#392a38");
+  artBlock(191, 173, 5, 4, skin); artBlock(213, 173, 5, 4, skin);
+}
+function drawSoftRain(frame, level) {
+  const top = isMobile() ? -Math.ceil(artOffset / artScale) : 0;
+  const bottom = isMobile() ? Math.ceil((cv.height - artOffset) / artScale) : 240;
+  const active = playing && (ready || (state && state[0])), moving = active && !frozen, pad = moving ? level[0] : 0, bells = moving ? level[1] : 0;
+  artBlock(0, top, 240, 193 - top, "#332b3d"); artBlock(0, 190, 240, 3, "#75545b"); artBlock(0, 193, 240, bottom - 193, "#28283b");
+  artBlock(0, 193, 240, 2, "#48394e");
+  artBlock(22, 77, 196, 83, "#1b2033"); artBlock(26, 81, 188, 76, "#856268"); artBlock(30, 85, 180, 67, "#20324a");
+  artBlock(39, 90, 42, 3, "#34485d"); artBlock(48, 87, 19, 3, "#34485d"); artBlock(165, 95, 34, 3, "#34485d"); artBlock(175, 92, 14, 3, "#34485d");
+  artGardenSun(190, 89, 3, "#d6d4b8"); artBlock(191, 86, 3, 4, "#20324a");
+  artBlock(32, 124, 26, 26, "#30465a"); artBlock(62, 115, 25, 35, "#30465a"); artBlock(94, 121, 24, 29, "#30465a");
+  artBlock(126, 112, 25, 38, "#30465a"); artBlock(156, 119, 25, 31, "#30465a"); artBlock(183, 105, 22, 45, "#30465a");
+  artBlock(33, 134, 23, 16, "#172b3f"); artBlock(59, 125, 24, 25, "#1b2d42"); artBlock(63, 122, 15, 3, "#1b2d42");
+  artBlock(85, 134, 20, 16, "#1a2b40"); artBlock(111, 128, 26, 22, "#1b2d42"); artBlock(142, 117, 25, 33, "#182b3e");
+  artBlock(147, 114, 13, 3, "#182b3e"); artBlock(174, 127, 33, 23, "#1b2d42");
+  const windows = [[64,131],[73,131],[65,140],[116,134],[124,134],[117,143],[148,124],[156,124],[149,133],[180,133],[189,133],[181,142]];
+  windows.forEach(([x,y], i) => artBlock(x, y, 3, 4, i % 4 === 0 && pad > .1 ? "#f8d598" : i % 3 === 0 ? "#ddab72" : "#6f97a2"));
+  artBlock(30, 149, 180, 3, "#284354");
+  for (const [x,y] of [[44,149],[75,150],[103,149],[137,150],[169,149],[197,150]]) artBlock(x, y, 7, 1, "#577b89");
+  softRainDrops(frame, active).forEach(({x,y}, i) => {
+    if (y === null) return;
+    artBlock(x, y, 1, Math.min(4, 152 - y), i % 3 ? "#7395a5" : "#a2bac0");
+    if (i % 3 === 0 && y + 4 < 152) artBlock(x - 1, y + 4, 1, Math.min(2, 152 - y - 4), "#50798f");
+  });
+  artBlock(30, 105, 180, 2, "#856268"); artBlock(85, 85, 3, 67, "#856268"); artBlock(155, 85, 3, 67, "#856268");
+  artBlock(27, 84, 3, 69, "#a47776"); artBlock(210, 84, 3, 69, "#a47776");
+  artBlock(18, 153, 204, 7, "#a47776"); artBlock(18, 153, 204, 2, "#d09984"); artBlock(24, 160, 192, 3, "#1b2033");
+  artBlock(119, 67, 2, 17, "#a47776"); artBlock(110, 83, 20, 6, "#1b2033"); artBlock(114, 79, 12, 4, "#e6a87c");
+  artBlock(112, 85, 16, 4, "#f3c384"); artBlock(115, 89, 10, 3, "#ffe1a1");
+  artBlock(71, 175, 96, 6, "#1b2033"); artBlock(74, 171, 89, 4, "#a47776"); artBlock(71, 175, 96, 3, "#d09984");
+  artBlock(79, 181, 5, 21, "#75545b"); artBlock(153, 181, 5, 21, "#75545b"); artBlock(80, 182, 2, 17, "#a47776"); artBlock(154, 182, 2, 17, "#a47776");
+  const sipFrame = frame % 260, sip = active && sipFrame >= 180 && sipFrame < 220;
+  const lift = sip ? sipFrame < 190 ? (sipFrame - 180) / 10 : sipFrame < 210 ? 1 : (220 - sipFrame) / 10 : 0;
+  artCafeWoman(lift, -18);
+  artBlock(88, 177, 21, 3, "#1b2033"); artBlock(90, 176, 17, 2, "#e3b7a0");
+  artCafeMug(92 - Math.round(lift * 11), 168 - Math.round(lift * 15));
+  if (lift > .5) { artBlock(83, 160, 4, 2, "#e8b293"); artBlock(85, 159, 2, 2, "#e8b293"); }
+  artBlock(129, 172, 26, 4, "#1b2033"); artBlock(131, 170, 23, 4, "#a8819c"); artBlock(134, 172, 18, 2, "#e2b2ab");
+  const steam = (frame + 1) % 16 < 8 ? 0 : 1;
+  if (active) {
+    const dx = -Math.round(lift * 11), dy = -Math.round(lift * 15);
+    artBlock(95 + dx, 161 - steam + dy, 2, 4, "#a68485"); artBlock(97 + dx, 157 - steam + dy, 2, 4, "#a68485");
+    if (bells > .05) { artBlock(100 + dx, 160 - steam + dy, 2, 3, "#d5a69b"); artBlock(102 + dx, 157 - steam + dy, 2, 3, "#d5a69b"); }
+  }
+  artBlock(43, 166, 3, 14, "#42665f"); artBlock(36, 162, 8, 3, "#628e80"); artBlock(47, 159, 8, 3, "#628e80");
+  artBlock(38, 158, 5, 4, "#82a58d"); artBlock(49, 155, 4, 4, "#82a58d"); artBlock(37, 175, 16, 4, "#1b2033");
+  artBlock(39, 179, 12, 8, "#bc796f"); artBlock(41, 180, 2, 6, "#e49b7d");
+  artCafeReader();
+}
+function artLine(x1, y1, x2, y2, c, width = 1) {
+  x1 = Math.round(x1); y1 = Math.round(y1); x2 = Math.round(x2); y2 = Math.round(y2);
+  const dx = Math.abs(x2 - x1), sx = x1 < x2 ? 1 : -1, dy = -Math.abs(y2 - y1), sy = y1 < y2 ? 1 : -1;
+  let e = dx + dy;
+  while (true) {
+    artBlock(x1, y1, width, width, c);
+    if (x1 === x2 && y1 === y2) break;
+    const d = 2 * e;
+    if (d >= dy) { e += dy; x1 += sx; } if (d <= dx) { e += dx; y1 += sy; }
+  }
+}
+function artPolygon(points, c, outline, width = 1) {
+  const top = Math.min(...points.map((p) => p[1])), bottom = Math.max(...points.map((p) => p[1]));
+  for (let y = Math.ceil(top); y <= Math.floor(bottom); y++) {
+    const xs = [];
+    for (let i = 0; i < points.length; i++) {
+      const a = points[i], b = points[(i + 1) % points.length];
+      if ((a[1] <= y && b[1] > y) || (b[1] <= y && a[1] > y))
+        xs.push(a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1]));
+    }
+    xs.sort((a, b) => a - b);
+    for (let i = 0; i + 1 < xs.length; i += 2) artBlock(Math.ceil(xs[i]), y, Math.floor(xs[i + 1]) - Math.ceil(xs[i]) + 1, 1, c);
+  }
+  if (outline) for (let i = 0; i < points.length; i++) artLine(...points[i], ...points[(i + 1) % points.length], outline, width);
+}
+function artAirportSeat(x, y) {
+  artBlock(x - 10, y + 5, 2, 12, "#10162a"); artBlock(x + 8, y + 5, 2, 12, "#10162a");
+  artBlock(x - 13, y + 16, 7, 2, "#10162a"); artBlock(x + 6, y + 16, 7, 2, "#10162a");
+  artBlock(x - 15, y - 15, 30, 3, "#a4779d"); artBlock(x - 16, y - 12, 32, 15, "#654773");
+  artBlock(x - 14, y - 11, 28, 11, "#82577f"); artBlock(x - 13, y - 10, 26, 2, "#a7789c");
+  artBlock(x - 17, y - 1, 3, 8, "#424766"); artBlock(x + 14, y - 1, 3, 8, "#424766");
+  artBlock(x - 16, y + 3, 32, 4, "#855b85"); artBlock(x - 14, y + 7, 28, 2, "#a4779d");
+  artBlock(x - 13, y + 4, 26, 2, "#a4779d");
+}
+const DUSK_TREES = [[14,167,60],[42,172,38],[72,178,31],[177,174,36],[205,170,49],[230,167,66]];
+const DUSK_PERCHES = [[28,111],[55,139],[190,143],[219,125]];
+function duskBirds(frame, active) {
+  const clock = sceneMotion(12, frame, active);
+  if (!duskState) duskState = { frame, birds: DUSK_PERCHES.map(([x,y], i) => ({ x, y, offset: -i * 14, landed: true, from: i, to: (i + 1) % DUSK_PERCHES.length })) };
+  const elapsed = Math.max(0, Math.min(8, frame - duskState.frame));
+  duskState.frame = frame;
+  return duskState.birds.map((bird, i) => {
+    const from = DUSK_PERCHES[bird.from], to = DUSK_PERCHES[bird.to];
+    if (bird.settle) {
+      bird.settle.t = Math.min(1, bird.settle.t + elapsed / 12);
+      const s = bird.settle, t = s.t, ease = t * t * (3 - 2 * t);
+      bird.x = s.x + (s.target[0] - s.x) * ease;
+      bird.y = s.y + (s.target[1] - s.y) * ease - Math.sin(t * Math.PI) * 3;
+      if (t === 1) {
+        bird.x = s.target[0]; bird.y = s.target[1]; bird.landed = true;
+        bird.offset = (s.end ? 85 : 190) - clock; bird.settle = null;
+      }
+    } else {
+      const phase = ((clock + bird.offset) % 240 + 240) % 240;
+      let a, b, p = 0;
+      if (phase < 25) { a = from; b = from; bird.landed = true; }
+      else if (phase < 85) { a = from; b = to; p = (phase - 25) / 60; bird.landed = false; }
+      else if (phase < 130) { a = to; b = to; bird.landed = true; }
+      else if (phase < 190) { a = to; b = from; p = (phase - 130) / 60; bird.landed = false; }
+      else { a = from; b = from; bird.landed = true; }
+      const t = p * p * (3 - 2 * p);
+      bird.x = a[0] + (b[0] - a[0]) * t;
+      bird.y = a[1] + (b[1] - a[1]) * t - Math.sin(p * Math.PI) * (21 + i * 4);
+      if (!active && !bird.landed) {
+        const end = Math.abs(bird.x - from[0]) > Math.abs(bird.x - to[0]);
+        bird.settle = { x: bird.x, y: bird.y, target: end ? to : from, end, t: 0 };
+      }
+    }
+    return { x: bird.x, y: bird.y, landed: bird.landed, direction: i % 2 ? -1 : 1 };
+  });
+}
+function drawDusk(frame, level) {
+  const top = isMobile() ? -Math.ceil(artOffset / artScale) : 0;
+  const bottom = isMobile() ? Math.ceil((cv.height - artOffset) / artScale) : 240;
+  const active = sceneActive(), birds = duskBirds(frame, active);
+  artBlock(0, top, 240, 103 - top, "#593b58"); artBlock(0, 103, 240, 28, "#74516c");
+  artBlock(0, 122, 240, 19, "#9a6478"); artBlock(0, 135, 240, 13, "#c07b7e");
+  artBlock(0, 145, 240, 8, "#d18a7e");
+  artGardenSun(159, 111, 13, "#ffc18e"); artBlock(149, 123, 20, 2, "#d18a7e");
+  artBlock(0, 150, 240, bottom - 150, "#51465c");
+  artPolygon([[0,151],[24,143],[47,146],[70,139],[92,148],[116,141],[140,148],[163,144],[187,150],[212,141],[240,145],[240,166],[0,166]], "#66516a");
+  artPolygon([[0,164],[28,159],[53,165],[79,158],[107,165],[137,159],[163,165],[190,157],[214,162],[240,156],[240,bottom],[0,bottom]], "#3d3d55");
+  artBlock(0, 184, 240, bottom - 184, "#30394b");
+  artBlock(0, 190, 240, 3, "#414456");
+  DUSK_TREES.forEach(([x,y,h], i) => {
+    const c = i === 1 || i === 3 ? "#55475e" : "#3d344b", trunk = "#302d43";
+    artTree(x, y, h, c, trunk);
+    if (i % 2 === 0) { artBlock(x - 21, y - h + 10, 8, 3, c); artBlock(x + 15, y - h + 16, 9, 3, c); }
+  });
+  artBlock(25,117,5,2,"#302d43"); artBlock(53,144,5,2,"#302d43"); artBlock(187,148,7,2,"#302d43"); artBlock(215,131,7,2,"#302d43");
+  artBlock(79, 182, 17, 2, "#6a5367"); artBlock(106, 178, 23, 2, "#6a5367"); artBlock(139, 187, 19, 2, "#6a5367");
+  birds.forEach((bird) => artBird(bird.x, bird.y, active ? frame : 0, bird.landed, bird.direction));
+  if (active && level[1] > .15) { artBlock(83, 114, 2, 2, "#f7b28c"); artBlock(136, 101, 2, 2, "#f7b28c"); }
+}
+const DREAM_COLORS = ["#f5a9c5","#ffd6ca","#fff0bc","#d8b5eb","#f1b7d8","#fff6df"];
+function dreamSky(y) {
+  if (y <= 0) return "#426da8";
+  if (y < 75) return mix("#426da8", "#7667a3", y / 75);
+  if (y < 130) return mix("#7667a3", "#ce87ac", (y - 75) / 55);
+  if (y < 170) return mix("#ce87ac", "#efb0b2", (y - 130) / 40);
+  return "#efb0b2";
+}
+function artDreamPetal(x, y, color, turn = 0, landed = false) {
+  x = Math.round(x); y = Math.round(y);
+  if (landed) {
+    artBlock(x - 2, y, 5, 1, color); artBlock(x - 1, y - 1, 3, 1, color); artBlock(x + 2, y - 1, 1, 1, color);
+  } else if (turn === 0) {
+    artBlock(x - 1, y - 2, 2, 4, color); artBlock(x + 1, y - 1, 2, 2, color); artBlock(x - 2, y, 1, 2, color);
+  } else if (turn === 1) {
+    artBlock(x - 2, y, 4, 2, color); artBlock(x, y - 1, 3, 1, color); artBlock(x + 2, y + 1, 1, 1, color);
+  } else {
+    artBlock(x, y - 2, 2, 4, color); artBlock(x - 2, y - 1, 2, 2, color); artBlock(x + 2, y, 1, 2, color);
+  }
+}
+function dreamPetals(frame, active, energy) {
+  if (!dreamState) dreamState = { frame, clock: 0, next: 8, serial: 0, falling: [], ground: [] };
+  const s = dreamState, elapsed = Math.max(0, Math.min(8, frame - s.frame));
+  s.frame = frame;
+  if (active) s.clock += elapsed;
+  if (active && s.clock >= s.next) {
+    const i = s.serial++, x = 13 + (i * 67 + 19) % 215;
+    s.falling.push({ x, y: 182 + (i * 13) % 43, start: 42 + (i * 11) % 28, age: 0, duration: 105 + (i * 17) % 45, seed: i * 2.3, color: DREAM_COLORS[i % DREAM_COLORS.length] });
+    s.next = s.clock + 15 - Math.round(energy * 6);
+  }
+  s.falling = s.falling.filter((petal) => {
+    petal.age += elapsed;
+    if (petal.age < petal.duration) return true;
+    const index = s.ground.length < 90 ? s.ground.length : (s.serial - 1) % 90;
+    s.ground[index] = { x: petal.x + Math.round(Math.sin(petal.seed) * 3), y: petal.y, color: petal.color };
+    return false;
+  });
+  return s;
+}
+function artParadiseFlower(x, y, size, color, variant = 0, bright = false) {
+  const stem = size === 2 ? 15 : 7, leaf = size === 2 ? 6 : 4;
+  artBlock(x, y + 2, 2, stem - 2, "#284f3f"); artBlock(x, y + 2, 1, stem - 2, size === 2 ? "#8bac73" : "#719563");
+  artBlock(x - leaf, y + stem - 3, leaf, 2, "#4d7957");
+  artBlock(x + 1, y + stem - 5, leaf, 2, "#6e9464");
+  if (size === 2) {
+    artBlock(x - 4, y - 2, 9, 5, color); artBlock(x - 2, y - 4, 5, 9, color);
+    artBlock(x - 1, y - 1, 3, 3, bright ? "#fff3c8" : variant % 2 ? "#ffdd83" : "#f7e7ae");
+    artBlock(x - 2, y - 4, 2, 1, "#ffe8cf");
+  } else {
+    artBlock(x - 2, y - 1, 5, 3, color); artBlock(x, y - 3, 2, 5, color);
+    artBlock(x, y, 1, 1, bright ? "#fff1b8" : "#ffe49a");
+  }
+}
+function drawDreamscape(frame, level) {
+  const top = isMobile() ? -Math.ceil(artOffset / artScale) : 0;
+  const bottom = isMobile() ? Math.ceil((cv.height - artOffset) / artScale) : 240;
+  const active = sceneActive(), petals = dreamPetals(frame, active, Math.max(level[1], level[3])), bright = active && (level[0] > .15 || level[1] > .04);
+  for (let y = top; y < 176; y++) artBlock(0, y, 240, 1, dreamSky(y));
+  artPolygon([[0,168],[17,168],[17,166],[37,166],[37,169],[61,169],[61,166],[88,166],[88,168],[116,168],[116,165],[143,165],[143,168],[171,168],[171,166],[196,166],[196,169],[226,169],[226,167],[240,167],[240,183],[0,183]], "#769b77");
+  artBlock(0, 178, 240, bottom - 178, "#436e53"); artBlock(0, 195, 240, bottom - 195, "#315b48");
+  petals.ground.forEach((petal) => artDreamPetal(petal.x, petal.y, petal.color, 0, true));
+  const meadow = [[8,181],[24,174],[39,185],[57,177],[72,190],[90,179],[107,184],[125,176],[140,190],[155,181],[170,174],[185,186],[202,178],[220,185],[233,176],[15,190],[33,180],[65,184],[98,191],[132,183],[148,176],[180,191],[211,190]];
+  meadow.forEach(([x,y], i) => artParadiseFlower(x, y, 1, DREAM_COLORS[(i + 2) % DREAM_COLORS.length], i, bright));
+  for (const [x,y,c,i] of [[18,194,0,0],[53,202,2,1],[86,211,1,1],[120,198,3,0],[156,205,0,0],[190,196,2,1],[224,194,1,1]]) artParadiseFlower(x,y,2,DREAM_COLORS[c],i,bright);
+  petals.falling.forEach((petal) => {
+    const t = petal.age / petal.duration, x = petal.x + Math.sin(petal.age / 16 + petal.seed) * (8 + petal.seed % 4);
+    const y = petal.start + (petal.y - petal.start) * t;
+    artDreamPetal(x, y, petal.color, Math.floor(petal.age / 8) % 3);
+  });
+}
+function artReed(x, y, h, c, cattail = false) {
+  artBlock(x, y - h, 2, h, c); artBlock(x - 3, y - h + 9, 2, 7, c); artBlock(x - 5, y - h + 6, 2, 4, c);
+  artBlock(x + 2, y - h + 16, 2, 5, c); artBlock(x + 4, y - h + 13, 2, 4, c);
+  if (cattail) artBlock(x - 1, y - h - 3, 4, 8, "#896b62");
+}
+function artMarshFrog(x, y, c, dark, jump, direction = 1) {
+  x = Math.round(x); y = Math.round(y); jump = Math.round(jump);
+  const side = (dx,w) => direction > 0 ? x + dx : x - dx - w;
+  artBlock(side(-10,7), y + 3 + jump, 7, 3, c); artBlock(side(4,7), y + 3 + jump, 7, 3, c);
+  artBlock(side(-12,5), y + 6 + jump, 5, 2, c); artBlock(side(8,5), y + 6 + jump, 5, 2, c);
+  artBlock(side(-7,15), y - 2 + jump, 15, 7, c); artBlock(side(-4,9), y - 5 + jump, 9, 5, c);
+  artBlock(side(-6,5), y - 7 + jump, 5, 5, c); artBlock(side(2,5), y - 7 + jump, 5, 5, c);
+  artBlock(side(-5,2), y - 6 + jump, 2, 2, dark); artBlock(side(3,2), y - 6 + jump, 2, 2, dark);
+  artBlock(side(-4,2), y - 6 + jump, 1, 1, "#f1e5a9"); artBlock(side(4,1), y - 6 + jump, 1, 1, "#f1e5a9");
+  artBlock(side(-2,4), y - 1 + jump, 4, 1, "#b4cc86");
+  if (jump < -4) { artBlock(side(-13,4), y + 7 + jump, 4, 2, c); artBlock(side(10,4), y + 7 + jump, 4, 2, c); }
+}
+function marshFrogs(frame, active) {
+  const clock = sceneMotion(14, frame, active);
+  if (!marshState) marshState = { frame, clock, frogs: [[59,164],[123,181],[180,161]].map(([x,y],i) => ({ x,y,base:x, phase:-i*22, direction:i%2 ? -1 : 1, hop:null })) };
+  const elapsed = Math.max(0, Math.min(8, frame - marshState.frame)), dt = clock - marshState.clock;
+  marshState.frame = frame; marshState.clock = clock;
+  return marshState.frogs.map((frog) => {
+    if (frog.landing) {
+      const land = frog.landing; land.t = Math.min(1, land.t + elapsed / 8);
+      frog.x = land.x + (land.target - land.x) * land.t;
+      frog.jump = land.jump * (1 - land.t);
+      if (land.t === 1) { frog.jump = 0; frog.x = land.target; frog.hop = null; frog.landing = null; frog.phase = 50; }
+    } else if (active) {
+      frog.phase += dt;
+      if (frog.phase >= 120) { frog.phase -= 120; frog.direction *= -1; }
+      if (frog.phase >= 30 && frog.phase < 50) {
+        if (!frog.hop) frog.hop = { x: frog.x, target: frog.x + frog.direction * 23 };
+        const t = (frog.phase - 30) / 20;
+        frog.x = frog.hop.x + (frog.hop.target - frog.hop.x) * t;
+        frog.jump = -Math.sin(t * Math.PI) * 15;
+      } else if (frog.hop) { frog.x = frog.hop.target; frog.jump = 0; frog.hop = null; }
+    } else if (frog.hop) {
+      frog.landing = { x: frog.x, target: frog.hop.target, jump: frog.jump, t: 0 };
+    }
+    return frog;
+  });
+}
+function drawStillwater(frame, level) {
+  const top = isMobile() ? -Math.ceil(artOffset / artScale) : 0;
+  const bottom = isMobile() ? Math.ceil((cv.height - artOffset) / artScale) : 240;
+  const active = sceneActive(), frogs = marshFrogs(frame, active);
+  artBlock(0, top, 240, 114 - top, "#203e4b"); artBlock(0, 114, 240, 30, "#294c59");
+  artGardenSun(174, 88, 8, "#d0e4ca");
+  artPolygon([[0,130],[21,130],[21,125],[39,125],[39,132],[63,132],[63,127],[89,127],[89,132],[118,132],[118,128],[144,128],[144,133],[170,133],[170,127],[196,127],[196,132],[219,132],[219,127],[240,127],[240,147],[0,147]], "#2b515b");
+  artBlock(0, 144, 240, bottom - 144, "#264e59"); artBlock(0, 145, 240, 3, "#4b7676");
+  artBlock(0, 177, 240, bottom - 177, "#244653"); artBlock(0, 196, 240, bottom - 196, "#213f4c");
+  for (const [x,y,w] of [[42,148,22],[85,153,13],[141,149,26],[181,152,17],[19,167,19],[89,169,17],[142,171,24],[210,172,14],[35,189,20],[77,196,22],[151,191,17],[191,202,29],[111,214,25]]) artBlock(x,y,w,1,"#3c6970");
+  artBlock(170, 149, 12, 2, "#739b93"); artBlock(167, 155, 19, 2, "#547f7c"); artBlock(173, 161, 9, 1, "#547f7c");
+  artPolygon([[0,158],[18,158],[18,163],[30,163],[30,171],[37,171],[37,179],[22,179],[22,191],[0,191]], "#35594e");
+  artPolygon([[240,156],[222,156],[222,161],[211,161],[211,169],[204,169],[204,179],[217,179],[217,191],[240,191]], "#35594e");
+  artBlock(0, 191, 18, bottom - 191, "#294b46"); artBlock(225, 191, 15, bottom - 191, "#294b46");
+  for (const [x,y,h,c,cat] of [[14,179,33,"#60846b",true],[28,176,25,"#7c9a78",false],[38,180,30,"#557c67",true],[204,179,28,"#60846b",false],[219,180,36,"#7c9a78",true],[232,178,24,"#557c67",false]]) artReed(x,y,h,c,cat);
+  artLily(60,173,"#61866a","#264e59"); artLily(122,190,"#729674","#244653"); artLily(180,170,"#61866a","#264e59");
+  artBlock(82, 177, 10, 2, "#729674"); artBlock(86, 175, 4, 3, "#729674"); artBlock(151, 184, 11, 2, "#557d66");
+  if (active && level[1] > .15) { artBlock(57,170,3,2,"#e4d293"); artBlock(178,167,3,2,"#e4d293"); }
+  frogs.forEach((frog,i) => {
+    artMarshFrog(frog.x, frog.y, ["#8fb67a","#a4c687","#81a974"][i], "#172f3c", frog.jump || 0, frog.direction);
+    if (active && frog.hop && frog.jump < -8) artRipple(frog.hop.x, frog.y + 9, "#729b8b", 5);
+  });
+}
+function artGrowingFlower(x, base, growth, clock, level, active) {
+  const stem = 10 + Math.round(growth * 51), top = base - stem;
+  const sway = growth > .65 ? Math.round(Math.sin(clock / 18) * (1 + (active ? level[0] : 0) * 2)) : 0;
+  artBlock(x - 1, top + 3, 3, stem - 2, "#47745a"); artBlock(x, top + 4, 1, stem - 3, "#83ab6b");
+  if (growth > .15) {
+    artBlock(x - 8, base - 16, 8, 3, "#63915e"); artBlock(x - 12, base - 19, 7, 4, "#82a66a");
+    artBlock(x - 15, base - 21, 5, 3, "#82a66a"); artBlock(x - 10, base - 18, 5, 2, "#a3b674");
+  }
+  if (growth > .3) {
+    artBlock(x + 2, base - 25, 9, 3, "#63915e"); artBlock(x + 8, base - 29, 7, 4, "#82a66a");
+    artBlock(x + 13, base - 32, 5, 3, "#82a66a"); artBlock(x + 7, base - 28, 5, 2, "#a3b674");
+  }
+  const c = active && level[1] > .2 ? "#ffcf91" : "#f3ac88", light = active && level[3] > .15 ? "#ffe3a6" : "#ffd19a";
+  const xx = x + sway;
+  if (growth < .62) {
+    const h = growth < .3 ? 5 : 8;
+    artBlock(xx - 3, top - h + 3, 7, h, "#6f9b65"); artBlock(xx - 1, top - h, 3, 4, "#8eb477");
+    if (growth > .3) { artBlock(xx - 2, top - h + 2, 5, 5, c); artBlock(xx, top - h + 1, 2, 3, light); }
+    return;
+  }
+  const open = Math.min(1,(growth - .62) / .3), spread = Math.round(open * 7), petal = active && level[2] > .15 ? "#f8ba91" : c;
+  artBlock(xx - 4, top - 4, 9, 9, petal); artBlock(xx - 2, top - 7, 5, 15, petal);
+  if (spread > 0) {
+    artBlock(xx - 5 - spread, top - 3, 4 + spread, 7, petal); artBlock(xx + 2, top - 3, 4 + spread, 7, petal);
+    artBlock(xx - 3, top - 6 - spread, 7, 5 + spread, petal); artBlock(xx - 3, top + 2, 7, 5 + spread, petal);
+    artBlock(xx - 2 - spread, top - 5 - Math.round(spread / 2), 3, 4, petal);
+    artBlock(xx + spread, top - 5 - Math.round(spread / 2), 3, 4, petal);
+    artBlock(xx - 2 - spread, top + 2 + Math.round(spread / 2), 3, 4, petal);
+    artBlock(xx + spread, top + 2 + Math.round(spread / 2), 3, 4, petal);
+    artBlock(xx - 3, top - 3, 7, 7, light); artBlock(xx - 1, top - 1, 3, 3, "#e68b73");
+  }
+}
+function drawFirstLight(frame, level) {
+  const top = isMobile() ? -Math.ceil(artOffset / artScale) : 0;
+  const bottom = isMobile() ? Math.ceil((cv.height - artOffset) / artScale) : 240;
+  const active = sceneActive(), clock = sceneMotion(15, frame, active), growth = Math.min(1, clock / 110);
+  artBlock(0, top, 240, 95 - top, "#594859"); artBlock(0, 95, 240, 30, "#77586d");
+  artBlock(0, 114, 240, 23, "#a16e7d"); artBlock(0, 132, 240, 13, "#c28a83");
+  artGardenSun(174, 88, 11, active && level[0] > .2 ? "#ffe3a6" : "#ffce84"); artBlock(0, 143, 240, bottom - 143, "#58655b");
+  artPolygon([[0,151],[28,145],[55,149],[82,143],[112,149],[144,141],[175,148],[208,143],[240,148],[240,165],[0,165]], "#64755e");
+  artBlock(0, 165, 240, bottom - 165, "#3e5c4f"); artBlock(0, 165, 240, 3, "#78906a");
+  artBlock(0, 185, 240, bottom - 185, "#344f48");
+  artBlock(57, 187, 126, 4, "#263f3d"); artBlock(66, 184, 108, 6, "#725b54"); artBlock(75, 182, 90, 4, "#8a6b5b");
+  artBlock(83, 182, 74, 2, "#a27c62"); artBlock(78, 190, 82, 2, "#4d4c44");
+  for (const [x,y] of [[23,175],[41,181],[65,170],[92,172],[152,174],[183,177],[207,169],[220,183]]) {
+    artBlock(x,y,2,8,"#638362"); artBlock(x-3,y+2,3,2,"#7e9768"); artBlock(x+2,y+4,3,2,"#7e9768");
+  }
+  artGrowingFlower(120, 183, growth, clock, level, active);
+  if (active && growth > .7 && level[0] > .15) {
+    artBlock(97, 128, 2, 2, "#f2cb91"); artBlock(143, 136, 2, 2, "#f2cb91");
+  }
+}
+function artTraveler(x, y, frame) {
+  artBlock(x - 6, y - 22, 12, 3, "#11182b"); artBlock(x - 7, y - 19, 14, 9, "#11182b");
+  artBlock(x - 5, y - 17, 10, 8, "#d6a17c"); artBlock(x - 3, y - 16, 6, 7, "#e6b58a");
+  artBlock(x - 6, y - 19, 12, 4, "#11182b"); artBlock(x - 5, y - 13, 2, 4, "#11182b");
+  artBlock(x - 8, y - 8, 16, 14, "#9bb3b3"); artBlock(x - 7, y - 6, 14, 9, "#b7c5bf");
+  artBlock(x - 10, y - 5, 4, 12, "#617c8b"); artBlock(x + 6, y - 5, 4, 12, "#617c8b");
+  artBlock(x - 9, y + 5, 3, 3, "#e6b58a"); artBlock(x + 7, y + 5, 3, 3, "#e6b58a");
+  artBlock(x - 6, y + 6, 13, 5, "#82563f"); artBlock(x - 5, y + 10, 4, 8, "#82563f");
+  artBlock(x + 3, y + 10, 4, 8, "#82563f"); artBlock(x - 6, y + 17, 6, 2, "#11182b"); artBlock(x + 2, y + 17, 6, 2, "#11182b");
+  artBlock(x + 16, y + 1, 10, 2, "#b6a47c"); artBlock(x + 18, y - 3, 6, 2, "#b6a47c");
+  artBlock(x + 18, y - 1, 2, 3, "#b6a47c"); artBlock(x + 22, y - 1, 2, 3, "#b6a47c");
+  artBlock(x + 14, y + 3, 14, 13, "#89674f"); artBlock(x + 16, y + 5, 10, 9, "#b78c61");
+  artBlock(x + 19, y + 5, 2, 9, "#d1ab78"); artBlock(x + 15, y + 15, 3, 2, "#11182b"); artBlock(x + 24, y + 15, 3, 2, "#11182b");
+  if (frame % 32 < 3) artBlock(x - 4, y - 10, 2, 1, "#e6b58a");
+}
+function artPlane(x, y, c, accent, direction = 1) {
+  const px = (dx, dy, w, h, color) => artBlock(direction > 0 ? x + dx : x - dx - w, y + dy, w, h, color);
+  px(-6, 0, 13, 2, c); px(-8, 1, 3, 1, c);
+  px(-6, -3, 2, 4, c); px(-7, -3, 2, 1, c);
+  px(-1, -4, 3, 4, c); px(-1, 2, 3, 3, c);
+  px(5, -1, 2, 2, c); px(4, -1, 2, 1, "#76c5db");
+  px(7, 0, 1, 1, accent);
+}
+function drawAirport(sky, accent, frame, level) {
+  const top = isMobile() ? -Math.ceil(artOffset / artScale) : 0, dark = "#111729";
+  artBlock(0, top, 240, 240 - top, "#111729");
+  artBlock(0, top, 240, 47 - top, "#111729");
+  artLine(0, 43, 240, 43, "#37445e"); artLine(0, 46, 240, 46, "#111729");
+  const glow = level[0] * .15;
+  for (const x of [42, 108, 174]) {
+    artBlock(x - 2, 12, 26, 8, "#202d48"); artBlock(x, 14, 22, 4, "#b4b6a9");
+    artBlock(x + 2, 15, 18, 2, "#f1e5b0"); artBlock(x + 7, 13, 1, 6, "#43536a"); artBlock(x + 14, 13, 1, 6, "#43536a");
+    if (glow > .02) artBlock(x + 3, 17, 16, 1, "#ffe7a2");
+  }
+  artBlock(0, 47, 240, 69, "#3e4a73");
+  for (const [x, y] of [[34,65],[81,87],[161,72],[208,99]]) artBlock(x, y, 2, 2, "#a9aec5");
+  artBlock(0, 116, 240, 28, "#2b4266"); artBlock(0, 119, 240, 2, "#405680");
+  artBlock(0, 138, 240, 7, "#233754"); artBlock(0, 146, 240, 4, "#344d6e");
+  for (let i = 0; i < 15; i++) {
+    const x = (i * 29 + 4) % 240, y = 119 + (i * 7) % 16;
+    artBlock(x, y, 3 + i % 4, 1, "#657e9b"); artBlock(x + 1, y - 2, 1, 2, i % 3 ? "#a2adb8" : "#e8d69a");
+  }
+  for (let i = 0; i < 37; i++) {
+    const x = (i * 47 + 3) % 240, y = 126 + (i * 13) % 14;
+    artBlock(x, y, i % 3 ? 1 : 2, 1, i % 5 ? "#5e799c" : "#e8d48e");
+  }
+  for (let x = 3; x < 240; x += 19) artBlock(x, 142, 8, 1, "#e1c995");
+  if (level[1] > .2) for (let x = 3; x < 240; x += 19) artBlock(x + 2, 141, 4, 1, "#fff0b0");
+  artLine(0, 133, 240, 133, "#607d9d"); artLine(0, 135, 240, 135, "#8f9eaa");
+  const cycle = frame % 500;
+  if (cycle < 190) artPlane(19 + Math.round(cycle * .95), 122, "#e3ece8", level[1] > .2 ? "#fff3bb" : "#e8af69");
+  else if (cycle >= 265 && cycle < 385) artPlane(218 - Math.round((cycle - 265) * 1.3), 122 - Math.round((cycle - 265) * .13), "#e3ece8", "#f0c484", -1);
+  else if (cycle >= 400 && cycle < 480) artPlane(23 + Math.round((cycle - 400) * 1.2), 122, "#e3ece8", "#e8af69");
+  artBlock(0, 43, 240, 3, "#101729"); artBlock(0, 46, 240, 1, "#7487a3");
+  artBlock(0, 147, 240, 3, "#11182a"); artBlock(0, 150, 240, 2, "#657f98");
+  for (let x = 8; x < 240; x += 29) { artBlock(x, 47, 2, 101, "#11182b"); artBlock(x + 2, 47, 1, 101, "#7a8ca7"); }
+  artBlock(0, 151, 240, isMobile() ? 240 : 89, "#141b30");
+  artBlock(0, 152, 240, isMobile() ? 240 : 88, "#344d73");
+  artBlock(0, 152, 240, 1, "#536a8c");
+  for (let y = 156; y < 240; y += 7) {
+    for (let x = 3 + (Math.floor((y - 156) / 7) % 2) * 5; x < 240; x += 10) {
+      artBlock(x, y, 1, 1, "#486187");
+      if ((x + y) % 3 === 0) {
+        artBlock(x - 1, y + 1, 3, 1, "#3d587f");
+        artBlock(x, y + 2, 1, 1, "#3d587f");
+      }
+    }
+  }
+  for (const x of [28, 70, 112, 154, 196]) artAirportSeat(x, 174);
+  artTraveler(196, 174, frame);
+  if (level[3] > .2) { artBlock(4, 153, 2, 2, accent); artBlock(234, 153, 2, 2, accent); }
+}
 function drawPieceArt(piece, sky, hill, land, grass, accent, frame, level) {
-  const dim = mix(accent, sky, .58), light = mix(accent, "#f6efcd", .3);
+  const dim = mix(accent, sky, .58), light = mix(accent, "#f6efcd", .3), beat = Math.round(level[3] * 4), pad = Math.round(level[0] * 4);
+  const moving = state && state[0] && !frozen;
   if (piece === 1) {
-    artBlock(0, 145, 240, 7, hill); artBlock(13, 131, 214, 14, "#263f50");
-    for (let i = 0; i < 7; i++) artWindow(20 + i * 29, 132, i % 3 ? accent : dim);
-    artBlock(58, 121, 100, 3, accent); artBlock(76, 112, 73, 9, "#172b37");
-    artBlock(84, 115, 53, 3, accent); artBlock(104, 103, 2, 9, accent);
-    artBlock(102, 101, 6, 3, accent); artBlock(18, 149, 204, 3, grass);
-    artBlock(12, 160, 6, 40, hill); artBlock(222, 160, 6, 40, hill);
-    for (let i = 0; i < 6; i++) artBlock(30 + i * 34, 166, 2, 2, i === frame % 6 ? light : dim);
+    drawAirport(sky, accent, frame, level);
   } else if (piece === 2) {
+    artBlock(48, 158, 144, 4, dim); artBlock(56, 162, 128, 3, grass);
     for (let i = 0; i < 4; i++) {
-      const x = 35 + i * 56, y = 144 + (i % 2) * 8;
-      artBlock(x - 8, y - 18, 16, 18, dim); artBlock(x - 5, y - 23, 10, 25, dim);
-      artBlock(x - 5, y - 16, 3, 3, light); artBlock(x + 3, y - 16, 3, 3, light);
-      artBlock(x - 3, y - 8, 6, 3, sky); artBlock(x - 2, y - 7, 4, 1, accent);
-      artBlock(x - 10, y, 20, 18, i % 2 ? accent : grass);
-      artBlock(x - 6, y + 18, 4, 12, dim); artBlock(x + 3, y + 18, 4, 12, dim);
-      if ((frame + i) % 8 < 4) artNote(x + 11, y - 27, accent);
+      const x = 64 + i * 36, y = 137 + (i % 2) * 5;
+      const singing = playing && state && state[0], amp = singing ? Math.round(state[8 + i] * 5) : 0;
+      const skin = ["#e6a19e", "#dba588", "#b889a6", "#e7b28c"][i];
+      artFace(x, y - amp, skin, amp > 0 ? 2 + Math.min(3, amp) : 0, ["#352d48", "#695070", "#3e2e53", "#99727c"][i]);
+      artBlock(x - 8, y + 8, 16, 11, i % 2 ? accent : grass);
+      artBlock(x - 5, y + 19, 4, 6, dim); artBlock(x + 2, y + 19, 4, 6, dim);
+      if (amp > 0 && ((frame + i) % 8 < 4 || amp > 2)) { artNote(x - 2, y - 30 - amp, accent); artBlock(x - 8, y - 18, 3, 2, light); }
     }
   } else if (piece === 3) {
-    artBlock(175, 73, 23, 23, accent); artBlock(170, 79, 33, 11, accent);
-    artBlock(181, 68, 11, 33, accent); artBlock(0, 158, 240, 6, grass);
-    for (let i = 0; i < 6; i++) {
-      const x = 15 + i * 40, y = 165 + i % 2 * 9;
-      artBlock(x, y - 10, 2, 17, grass); artBlock(x - 4, y - 12, 10, 4, accent);
-      artBlock(x - 2, y - 15, 6, 9, accent); artBlock(x, y - 12, 2, 2, "#fff0b2");
+    artGardenSun(175, 66, 13 + Math.min(2, pad), accent);
+    artBlock(0, 158, 240, 6, grass);
+    for (let i = 0; i < 8; i++) {
+      const x = 10 + i * 30, y = 163 + i % 2 * 7;
+      artFlower(x, y, i % 2 ? "#f5ab8a" : accent, "#fff0b2", ready && playing && state && state[0] && (frame + i) % 8 < 4 ? 1 : 0);
     }
-    artBlock(57, 145, 120, 3, mix(accent, sky, .45));
+    const cloudX = (initial) => ((initial + 18 + Math.floor(frame / 5)) % 280) - 18;
+    artCloud(cloudX(47), 99, "#fff9e8"); artCloud(cloudX(111), 83, "#fff9e8");
+    artBlock(75, 144, 80, 3, mix(accent, sky, .45));
   } else if (piece === 4) {
-    artBlock(20, 138, 198, 38, "#394959"); artBlock(16, 143, 206, 23, "#394959");
-    artBlock(24, 140, 190, 4, accent); artBlock(27, 145, 184, 3, "#172b37");
-    for (let i = 0; i < 7; i++) artWindow(31 + i * 24, 148, (frame + i) % 5 ? accent : "#f6efcd");
-    artBlock(24, 168, 190, 3, accent); artBlock(42, 174, 14, 7, "#101b24"); artBlock(181, 174, 14, 7, "#101b24");
-    artBlock(45, 176, 8, 3, grass); artBlock(184, 176, 8, 3, grass);
-    artBlock(9, 151, 4, 9, light); artBlock(224, 151, 4, 9, "#ef7d72");
-    for (let i = 0; i < 5; i++) artBlock((i * 43 + frame % 43) % 240, 185, 18, 2, dim);
+    const bob = moving ? beat % 2 : 0;
+    artBlock(0, 178, 240, 3, grass); artBlock(0, 187, 240, 3, dim);
+    artBlock(31, 134 + bob, 176, 33, "#39566a"); artBlock(27, 140 + bob, 185, 26, "#39566a");
+    artBlock(34, 131 + bob, 170, 3, accent); artBlock(207, 139 + bob, 8, 24, "#39566a");
+    artBlock(214, 145 + bob, 6, 18, "#39566a"); artBlock(219, 151 + bob, 3, 11, "#39566a");
+    artBlock(35, 137 + bob, 169, 3, "#172b37"); artBlock(35, 162 + bob, 177, 3, accent);
+    for (let i = 0; i < 5; i++) {
+      const x = 43 + i * 21;
+      artBlock(x, 143 + bob, 17, 13, "#172b37");
+      artBlock(x + 2, 145 + bob, 13, 9, (frame + i) % 6 < 3 ? light : accent);
+      artBlock(x + 8, 145 + bob, 1, 9, "#172b37");
+    }
+    artBlock(155, 141 + bob, 18, 23, "#172b37"); artBlock(157, 143 + bob, 6, 18, "#82a7ac");
+    artBlock(165, 143 + bob, 6, 18, "#82a7ac"); artBlock(163, 143 + bob, 2, 18, "#172b37");
+    artBlock(161, 153 + bob, 1, 3, light); artBlock(167, 153 + bob, 1, 3, light);
+    artBlock(180, 142 + bob, 3, 20, "#172b37"); artBlock(186, 143 + bob, 19, 12, "#172b37");
+    artBlock(188, 145 + bob, 14, 8, "#a9d5d4"); artBlock(201, 145 + bob, 3, 8, "#a9d5d4");
+    artBlock(203, 153 + bob, 8, 3, "#172b37"); artBlock(214, 154 + bob, 5, 5, light);
+    artBlock(25, 151 + bob, 4, 6, "#ef7d72"); artBlock(213, 164 + bob, 11, 3, "#172b37");
+    artBlock(79, 135 + bob, 45, 3, "#172b37"); artBlock(88, 136 + bob, 27, 1, light);
+    artBusWheel(61, 171 + bob, frame); artBusWheel(185, 171 + bob, frame);
+    for (let i = 0; i < 5; i++) artBlock((i * 47 - frame * 2 % 240 + 240) % 240, 190, 21, 2, dim);
   } else if (piece === 5) {
-    artBlock(0, 155, 240, 85, "#325b66"); artBlock(0, 153, 240, 3, grass);
-    artWaves(165, accent, frame); artWaves(183, dim, frame + 9);
-    artBlock(16, 140, 31, 17, land); artBlock(26, 135, 17, 22, land); artBlock(31, 130, 7, 27, land);
-    artBlock(193, 142, 31, 14, land); artBlock(205, 136, 13, 20, land);
-    artBlock(72, 151, 8, 3, light); artBlock(79, 148, 3, 3, light);
+    drawRockyShore(frame, level);
   } else if (piece === 6) {
-    const pts = [[43,117],[91,96],[147,111],[193,92]];
-    pts.forEach(([x,y], i) => {
-      artBlock(x - 3, y, 7, 52, dim); artBlock(x - 8, y + 8, 17, 34, dim);
-      artBlock(x - 13, y + 16, 27, 17, dim); artBlock(x - 8, y + 19, 17, 10, accent);
-      artBlock(x - 3, y + 8, 6, 34, light); artBlock(x - 10, y + 21, 20, 2, light);
-      artBlock(x - 2, y - 5, 4, 6, accent); artBlock(x - 1, y + 53, 3, 9, grass);
-      if ((frame + i) % 7 < 3) artBlock(x + 15, y + 7, 2, 2, light);
-    });
-    artBlock(0, 170, 240, 4, grass);
+    drawGlass(frame, level);
   } else if (piece === 7) {
-    artBlock(0, 145, 240, 95, "#285364");
-    for (let y = 149; y < 210; y += 12) artWaves(y, y % 3 ? accent : dim, frame + y / 3);
-    artMoon(185, 99, light, sky);
-    artBlock(18, 140, 26, 5, grass); artBlock(25, 136, 12, 9, grass);
+    const tide = Math.sin(tideClock / 4500) * .8;
+    drawTides(frame, level, tide);
   } else if (piece === 8) {
-    artMoon(187, 95, light, sky);
-    artTree(32, 178, 42, grass, "#294153"); artTree(209, 176, 34, grass, "#294153");
-    artBlock(0, 174, 240, 66, land); artBlock(65, 163, 100, 13, hill);
-    artBlock(82, 159, 66, 6, accent); artBlock(101, 155, 28, 4, accent);
-    for (let i = 0; i < 5; i++) artBlock(78 + i * 15, 171, 2, 2, (frame + i) % 5 ? dim : light);
+    drawMoonlit(frame, level);
   } else if (piece === 9) {
-    artMoon(186, 92, accent, sky);
-    artBlock(65, 151, 112, 24, "#594a70"); artBlock(69, 145, 103, 10, accent);
-    artBlock(73, 140, 26, 12, light); artBlock(74, 138, 20, 5, light);
-    artBlock(67, 175, 8, 7, grass); artBlock(166, 175, 8, 7, grass);
-    artBlock(103, 155, 64, 7, dim); artBlock(110, 159, 51, 5, "#8e739e");
-    if (frame % 10 < 5) { artBlock(48, 132, 3, 3, accent); artBlock(42, 124, 3, 3, dim); }
+    drawDeepRest(frame, level);
   } else if (piece === 10) {
-    artBlock(57, 102, 3, 66, grass); artBlock(60, 102, 59, 3, grass); artBlock(117, 105, 3, 22, grass);
-    artBlock(107, 129, 24, 13, accent); artBlock(111, 142, 16, 5, accent); artBlock(116, 147, 6, 3, light);
-    artBlock(81, 115, 3, 47, dim); artBlock(78, 160, 9, 3, dim);
-    artBlock(173, 151, 26, 17, "#574570"); artBlock(169, 158, 34, 10, "#574570");
-    artNote(161, 105, accent); artNote(198, 121, light); artNote(28, 125, accent);
+    drawLullaby(frame, level);
   } else if (piece === 11) {
-    artCloud(57, 94, "#6e8d99"); artCloud(147, 82, "#849ea8"); artCloud(205, 102, "#6e8d99");
-    for (let i = 0; i < 20; i++) {
-      const x = (i * 31 + 8) % 240, y = 110 + ((i * 17 + frame * 2) % 55);
-      artBlock(x, y, 2, 6, i % 3 ? accent : dim);
-    }
-    artWaves(174, accent, frame); artWaves(192, dim, frame + 13);
-    artBlock(27, 159, 2, 20, grass); artBlock(20, 164, 16, 3, grass);
+    drawSoftRain(frame, level);
   } else if (piece === 12) {
-    artBlock(158, 112, 30, 15, accent); artBlock(165, 105, 16, 29, accent); artBlock(170, 127, 6, 6, sky);
-    artBlock(0, 150, 240, 3, accent); artBlock(0, 156, 240, 3, dim);
-    artTree(31, 177, 38, grass, "#392f44"); artTree(214, 175, 31, grass, "#392f44");
-    artBlock(105, 171, 30, 3, accent); artBlock(112, 174, 16, 2, dim);
+    drawDusk(frame, level);
   } else if (piece === 13) {
-    artMoon(185, 94, light, sky);
-    for (let i = 0; i < 4; i++) {
-      const x = 22 + i * 58, y = 145 + (i % 2) * 17 + (frame + i) % 3;
-      artBlock(x, y, 35, 5, grass); artBlock(x + 5, y - 5, 25, 5, grass);
-      artBlock(x + 8, y + 5, 19, 7, dim); artBlock(x + 13, y + 12, 9, 5, dim);
-      artBlock(x + 16, y - 13, 3, 8, accent); artBlock(x + 12, y - 9, 11, 3, accent);
-    }
-    artBlock(64, 186, 88, 3, accent); artBlock(89, 190, 44, 2, dim);
+    drawDreamscape(frame, level);
   } else if (piece === 14) {
-    artMoon(181, 96, light, sky); artBlock(0, 150, 240, 90, "#2c6570");
-    for (let y = 156; y < 205; y += 12) artWaves(y, y % 3 ? accent : dim, frame + y);
-    artBlock(170, 157, 20, 3, light); artBlock(174, 163, 12, 2, light); artBlock(177, 169, 6, 2, light);
-    artBlock(30, 155, 3, 29, grass); artBlock(23, 151, 17, 4, grass); artBlock(25, 147, 13, 4, grass);
-    artBlock(208, 152, 3, 29, grass); artBlock(201, 149, 17, 4, grass);
+    drawStillwater(frame, level);
   } else if (piece === 15) {
-    artBlock(98, 126, 44, 23, accent); artBlock(107, 116, 26, 42, accent); artBlock(115, 109, 10, 50, accent);
-    artBlock(0, 151, 240, 3, light); artBlock(0, 156, 240, 4, grass);
-    artTree(27, 175, 29, grass, "#544b58"); artTree(214, 175, 26, grass, "#544b58");
-    for (let i = 0; i < 3; i++) { const x = 65 + i * 42; artBlock(x, 111 + i % 2 * 9, 3, 2, light); artBlock(x + 3, 113 + i % 2 * 9, 3, 2, light); }
+    drawFirstLight(frame, level);
   }
 }
 function draw() {
@@ -1200,7 +2043,7 @@ function draw() {
     const w = Math.max(1, Math.round(bounds.width * d)), h = Math.max(1, Math.round(bounds.height * d));
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     artScale = w / 240;
-    artOffset = Math.max(0, h - 240 * artScale) * .62;
+    artOffset = Math.max(0, h - 240 * artScale) * (S.piece === 1 || S.piece === 6 ? .5 : .62);
     g.setTransform(artScale, 0, 0, artScale, 0, artOffset);
   } else {
     if (cv.width !== 240 || cv.height !== 240) { cv.width = cv.height = 240; }
@@ -1210,28 +2053,40 @@ function draw() {
   const skyShift = -Math.ceil(artOffset / artScale);
   const st = state, frame = Math.floor((performance.now() - started) / 50), phase = Math.floor((performance.now() - started) / 1000) % 240;
   const stage = Math.floor(phase / 60), next = (stage + 1) % 4, blend = (phase % 60) / 60;
-  const piece = isMobile() ? S.piece : 0, art = PIECE_ART[piece];
+  const piece = S.piece, art = PIECE_ART[piece];
+  if (piece === 5) {
+    const now = performance.now();
+    if (rockAt && ready && playing) rockClock += Math.min(100, now - rockAt);
+    rockAt = now;
+  }
+  if (piece === 7) {
+    const now = performance.now();
+    if (tideAt && ready && playing) tideClock += Math.min(100, now - tideAt);
+    tideAt = now;
+  }
   const sky = art.sky || mix(SKY[stage], SKY[next], blend), skyLine = art.sky ? mix(art.sky, art.accent, .12) : mix(SKY_LINE[stage], SKY_LINE[next], blend);
   const hill = art.hill || mix(HILL[stage], HILL[next], blend), land = art.land || mix(LAND[stage], LAND[next], blend);
   const grass = art.grass || mix(GRASS[stage], GRASS[next], blend), water = mix(WATER[stage], WATER[next], blend);
   rect(0, skyShift, 240, 240 - skyShift + (isMobile() ? 240 : 0), sky); rect(0, isMobile() ? skyShift : 0, 240, 1, skyLine);
-  for (let i = 0; i < STARS.length; i++) {
+  for (let i = 0; piece !== 1 && piece !== 3 && (piece < 5 || piece > 15) && i < STARS.length; i++) {
     const twinkle = (Math.floor(frame / 9) + i * 5) % 7, stars = phase < 60 ? 5 - Math.floor(phase / 15) : phase >= 150 ? Math.floor((phase - 150) / 6) + 1 : 0;
     if (twinkle < stars) rect(STARS[i][0], Math.max(skyShift + 35, STARS[i][1] + skyShift), twinkle === 0 ? 3 : 2, 2, twinkle < 2 ? GOLD : FROST);
   }
   if (!piece && phase < 180) {
     const x = phase < 60 ? 20 + phase * 2 : phase < 120 ? 140 + phase - 60 : 200 + Math.floor((phase - 120) / 2);
     const y = Math.max(skyShift + 40, (phase < 60 ? 86 - phase : phase < 120 ? 26 : 26 + phase - 120) + skyShift);
-    rect(x - 6, y - 6, 12, 12, SUN[stage]); rect(x - 3, y - 9, 6, 18, SUN[stage]); rect(x - 9, y - 3, 18, 6, SUN[stage]);
+    artGardenSun(x, y, 9, SUN[stage]);
   } else if (!piece) {
     rect(207, 40 + skyShift, 8, 8, FROST); rect(211, 36 + skyShift, 8, 8, sky);
   }
-  rect(0, 150, 240, 62, hill); rect(12, 143, 48, 10, hill); rect(60, 136, 54, 17, hill);
-  rect(114, 143, 57, 10, hill); rect(171, 137, 50, 16, hill); rect(221, 147, 19, 6, hill);
-  rect(0, 158, 240, isMobile() ? 240 : 82, land); rect(0, 158, 240, 4, grass);
-  for (let x = 8; x < 240; x += 24) rect(x, 164 + (Math.floor(x / 24) % 2) * 5, 4, 2, grass);
-  for (let x = 5; x < 240; x += 19) rect(x + Math.floor(x / 19) % 3, 176 + (Math.floor(x / 19) % 5) * 11, 2, 1, mix(land, INK, .25));
-  for (let x = 13; x < 240; x += 31) rect(x, 183 + (Math.floor(x / 31) % 4) * 13, 1, 1, mix(land, FROST, .12));
+  if (piece !== 1 && (piece < 5 || piece > 15)) {
+    rect(0, 150, 240, 62, hill); rect(12, 143, 48, 10, hill); rect(60, 136, 54, 17, hill);
+    rect(114, 143, 57, 10, hill); rect(171, 137, 50, 16, hill); rect(221, 147, 19, 6, hill);
+    rect(0, 158, 240, isMobile() ? 240 : 82, land); rect(0, 158, 240, 4, grass);
+    for (let x = 8; piece !== 3 && x < 240; x += 24) rect(x, 164 + (Math.floor(x / 24) % 2) * 5, 4, 2, grass);
+    for (let x = 5; x < 240; x += 19) rect(x + Math.floor(x / 19) % 3, 176 + (Math.floor(x / 19) % 5) * 11, 2, 1, mix(land, INK, .25));
+    for (let x = 13; x < 240; x += 31) rect(x, 183 + (Math.floor(x / 31) % 4) * 13, 1, 1, mix(land, FROST, .12));
+  } else if (piece === 1) rect(0, 155, 240, isMobile() ? 240 : 85, "#243844");
   const bell = st ? Math.max(st[21], st[22], st[23], st[24]) : 0, pulse = st ? Math.max(st[28], st[29], st[30]) : 0;
   const level = [st ? st[13] * par(P.PAD) / 100 : 0, bell * par(P.BELLS) / 100, st ? st[14] * par(P.BASS) / 100 : 0, pulse * par(P.PULSE) / 100].map((v) => Math.max(0, Math.min(1, v)));
   if (!piece) {
@@ -1241,7 +2096,7 @@ function draw() {
     flower(176, 173, 32 + Math.round(level[2] * 30), level[2], 2, frame);
     flower(207, 176, 24 + Math.round(level[3] * 18), level[3], 2, frame);
   } else drawPieceArt(piece, sky, hill, land, grass, art.accent, frame, level);
-  if (st) for (let i = 0; i < NLOOP; i++) if (st[21 + i] > .12) {
+  if (st && piece !== 1 && piece !== 3 && (piece < 5 || piece > 15)) for (let i = 0; i < NLOOP; i++) if (st[21 + i] > .12) {
     const x = 22 + (Math.floor(frame / 3) * (i + 2) + st[17 + i] * 13) % 196, y = 26 + (i * 17 + Math.floor(frame / 9)) % 44;
     rect(x, y, 3, 3, frozen ? FROST : GOLD);
     if (st[21 + i] > .55) rect(x - 3, y + 1, 2, 1, FROST);
@@ -1254,7 +2109,7 @@ function draw() {
     rect(100, 166, 16, 4, LEAF); rect(104, 164, 8, 2, LEAF); rect(110, 166, 3, 3, water);
     rect(134, 172, 12, 4, LEAF); rect(137, 170, 6, 2, LEAF); rect(141, 172, 3, 3, water);
   }
-  if (level[3] > .08) {
+  if (piece !== 1 && piece !== 3 && (piece < 5 || piece > 15) && level[3] > .08) {
     const beat = Math.floor(frame / 6), x = 196 + (beat % 4) * 4;
     rect(x, 165, 2, 2, frozen ? FROST : GOLD); rect(x - 4, 170, 2, 2, LEAF);
   }
@@ -1309,8 +2164,15 @@ function tick(t) {
     b.textContent = "Click again to reset";
     msg(`Press again to put ${pieceName(S.piece)} back to its recipe.`);
   };
-  if ("serviceWorker" in navigator && location.protocol !== "file:" && typeof AMB_WASM === "undefined")
-    navigator.serviceWorker.register("sw.js").catch((err) => console.warn("GRDN-1 offline cache:", err));
+  if ("serviceWorker" in navigator && location.protocol !== "file:" && typeof AMB_WASM === "undefined") {
+    if (location.port === "8765" && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
+      navigator.serviceWorker.getRegistrations().then((registrations) => Promise.all(registrations
+        .filter((registration) => registration.scope === new URL("./", location.href).href)
+        .map((registration) => registration.unregister()))).catch((err) => console.warn("GRDN-1 local preview:", err));
+    } else {
+      navigator.serviceWorker.register("sw.js").catch((err) => console.warn("GRDN-1 offline cache:", err));
+    }
+  }
 })();
 </script>
 </body>

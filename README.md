@@ -61,8 +61,11 @@ python3 base/tools/fm1_install.py app/build/grdn-1.fwsc # install it over USB
 `app/build/host/amb_host SCRIPT OUTDIR` runs the whole app on a computer from a script
 (`tests/scenarios/*.amb`), with audio and screenshots coming out. `./build.sh --web` builds the same code for the
 browser (the emulator); `web/app/build.sh` builds the engine alone into a standalone web app for phone and desktop.
-It includes the pixel garden, sixteen pieces, touch controls, themes and a sleep timer. It stores settings in
+It includes themed pixel artwork for all sixteen pieces, touch controls, themes and a sleep timer. It stores settings in
 the browser and can be installed where the browser supports web apps; it does not connect to a physical FM-1.
+The artwork responds to the music: each scene uses the pad, bell, bass and pulse activity to move its own
+visual elements; Moonlit's lake reflects the moon and ripples with the music, with dark borders defining its shore, Deep Rest's cat sits up when not playing and sleeps peacefully when it plays, and Lullaby's crib sits beneath a mobile in a bedroom. Soft Rain shows a cozy coffee shop overlooking a drizzly city at night; a woman stands by the table and occasionally sips her coffee while music plays, a man reads nearby, rain starts gradually, and when playback stops, the coffee stops steaming and existing raindrops finish falling without new ones.
+Dusk has a sunset and birds that fly between trees and settle when playback stops; Dreamscape shows scattered flowers beneath a blue, purple and pink sky, where petals fall and collect while music plays. Stillwater's marsh stays calm while its frogs hop, and First Light's single garden flower grows and blooms while music plays.
 On phones the artwork fills the screen and changes with each piece. Swipe left or right to change pieces,
 or use the top dropdown. Tap the artwork or **Edit** to open the scrollable accordion: Scale and notes come
 first, followed by Main, Pad, Bells, Bass, Pulse, Space and Setup. **Next** closes the current section and
